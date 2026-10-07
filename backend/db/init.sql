@@ -896,6 +896,18 @@ INSERT INTO blogs_tags (blogId, tagId) VALUES
 ('4', '4'),
 ('5', '5');
 
+UPDATE tags t
+LEFT JOIN (
+  SELECT tagId, COUNT(*) AS usageCount FROM blogs_tags GROUP BY tagId
+) tag_usage ON tag_usage.tagId = t.id
+SET t.usageCount = COALESCE(tag_usage.usageCount, 0),
+    t.lastUsedAt = (
+      SELECT MAX(b.dateCreated)
+      FROM blogs_tags bt
+      JOIN blogs b ON b.id = bt.blogId
+      WHERE bt.tagId = t.id
+    );
+
 
 -- Like Interaction
 INSERT INTO like_interactions (id, blogId) VALUES
@@ -971,17 +983,6 @@ INSERT INTO `registeredUsers` (`id`, `email`, `password`, `fullName`, `dateOfBir
 ('user-004', 'michael.brown@example.com', '$2a$12$zxcvbnmasdfghjkl123456', 'Michael Brown', '1992-09-25', NULL, NULL, 'REGISTERED_USER'),
 ('user-005', 'emma.wilson@example.com', '$2a$12$poiuytrewq1234567890lkj', 'Emma Wilson', '1995-03-08', NULL, NULL, 'REGISTERED_USER');
 
--- Sample data for genres table
-INSERT INTO `genres` (`id`, `name`) VALUES
-('genre-001', 'Action'),
-('genre-002', 'Comedy'),
-('genre-003', 'Drama'),
-('genre-004', 'Science Fiction'),
-('genre-005', 'Horror'),
-('genre-006', 'Romance'),
-('genre-007', 'Thriller'),
-('genre-008', 'Adventure');
-
 -- Sample data for casts table
 INSERT INTO `casts` (`id`, `name`, `profilePath`) VALUES
 ('cast-001', 'Tom Hanks', '/profiles/tom_hanks.jpg'),
@@ -1001,16 +1002,16 @@ INSERT INTO `movies` (`id`, `title`, `description`, `releaseYear`, `trailerSourc
 
 -- Sample data for movies_genres (junction table)
 INSERT INTO `movies_genres` (`movieId`, `genreId`) VALUES
-('movie-001', 'genre-001'), -- Avengers: Action
-('movie-001', 'genre-004'), -- Avengers: Science Fiction
-('movie-002', 'genre-001'), -- Inception: Action
-('movie-002', 'genre-004'), -- Inception: Science Fiction
-('movie-002', 'genre-007'), -- Inception: Thriller
-('movie-003', 'genre-003'), -- La La Land: Drama
-('movie-003', 'genre-006'), -- La La Land: Romance
-('movie-004', 'genre-003'), -- Shawshank: Drama
-('movie-005', 'genre-003'), -- Pulp Fiction: Drama
-('movie-005', 'genre-007'); -- Pulp Fiction: Thriller
+('movie-001', 28), -- Avengers: Action
+('movie-001', 878), -- Avengers: Science Fiction
+('movie-002', 28), -- Inception: Action
+('movie-002', 878), -- Inception: Science Fiction
+('movie-002', 53), -- Inception: Thriller
+('movie-003', 18), -- La La Land: Drama
+('movie-003', 10749), -- La La Land: Romance
+('movie-004', 18), -- Shawshank: Drama
+('movie-005', 18), -- Pulp Fiction: Drama
+('movie-005', 53); -- Pulp Fiction: Thriller
 
 -- Sample data for movies_casts (junction table)
 INSERT INTO `movies_casts` (`movieId`, `castId`) VALUES
@@ -1065,6 +1066,18 @@ INSERT INTO `blogs_tags` (`blogId`, `tagId`) VALUES
 ('blog-003', 'tag-006'), -- Top 5 blog: Classics
 ('blog-004', 'tag-003'), -- Marvel impact blog: Analysis
 ('blog-004', 'tag-004'); -- Marvel impact blog: Discussion
+
+UPDATE tags t
+LEFT JOIN (
+  SELECT tagId, COUNT(*) AS usageCount FROM blogs_tags GROUP BY tagId
+) tag_usage ON tag_usage.tagId = t.id
+SET t.usageCount = COALESCE(tag_usage.usageCount, 0),
+    t.lastUsedAt = (
+      SELECT MAX(b.dateCreated)
+      FROM blogs_tags bt
+      JOIN blogs b ON b.id = bt.blogId
+      WHERE bt.tagId = t.id
+    );
 
 -- Sample data for like_interactions table
 INSERT INTO `like_interactions` (`id`, `blogId`) VALUES
@@ -1154,10 +1167,10 @@ INSERT INTO `reports` (`id`, `reason`, `type`, `reporterId`, `commentId`, `blogI
 ('report-003', 'Harassment or bullying', 'COMMENT_REPORT', 'user-005', 'comment-006', NULL);
 
 -- Sample data for notifications table
-INSERT INTO `notifications` (`id`, `time`, `status`, `type`, `ownerId`, `reportId`, `userId`, `followerId`, `commentId`) VALUES
-('notif-001', '2025-03-18 12:10:00', 'UNREAD', 'COMMENT_REPLY', 'user-002', NULL, NULL, NULL, 'comment-002'),
-('notif-002', '2025-03-16 14:35:00', 'READ', 'BLOG_COMMENT', 'user-001', NULL, 'user-004', NULL, 'comment-004'),
-('notif-003', '2025-04-03 10:20:00', 'UNREAD', 'BLOG_COMMENT', 'user-002', NULL, 'user-005', NULL, 'comment-005'),
-('notif-004', '2025-04-11 16:45:00', 'UNREAD', 'BLOG_COMMENT', 'user-004', NULL, 'user-003', NULL, 'comment-006'),
-('notif-005', '2025-04-20 09:30:00', 'UNREAD', 'NEW_FOLLOWER', 'user-001', NULL, NULL, 'user-002', NULL),
-('notif-006', '2025-04-22 15:15:00', 'UNREAD', 'REPORT_REVIEWED', 'user-003', 'report-002', NULL, NULL, NULL);
+INSERT INTO `notifications` (`id`, `time`, `status`, `type`, `ownerId`, `reportId`, `followerId`, `likeInteractionId`, `commentId`) VALUES
+('notif-001', '2025-03-18 12:10:00', 'UNREAD', 'COMMENT', 'user-002', NULL, NULL, NULL, 'comment-002'),
+('notif-002', '2025-03-16 14:35:00', 'READ', 'COMMENT', 'user-001', NULL, NULL, NULL, 'comment-004'),
+('notif-003', '2025-04-03 10:20:00', 'UNREAD', 'COMMENT', 'user-002', NULL, NULL, NULL, 'comment-005'),
+('notif-004', '2025-04-11 16:45:00', 'UNREAD', 'COMMENT', 'user-004', NULL, NULL, NULL, 'comment-006'),
+('notif-005', '2025-04-20 09:30:00', 'UNREAD', 'FOLLOW', 'user-001', NULL, 'user-002', NULL, NULL),
+('notif-006', '2025-04-22 15:15:00', 'UNREAD', 'REPORT', 'user-003', 'report-002', NULL, NULL, NULL);

@@ -89,6 +89,7 @@ export class BlogRepository {
       .leftJoin('blog.tags', 'tags')
       .leftJoin('blog.imageUrls', 'imageUrls')
       .where('blog.id = :id', { id })
+      .andWhere('blog.status = :status', { status: 'PUBLISHED' })
       .setParameter('userId', userId)
       .getRawMany()
 
@@ -168,6 +169,7 @@ export class BlogRepository {
       .leftJoin('blog.owner', 'owner')
       .leftJoin('blog.tags', 'tags')
       .leftJoin('blog.imageUrls', 'imageUrls')
+      .where('blog.status = :status', { status: 'PUBLISHED' })
       .orderBy('blog.dateCreated', 'DESC')
       .setParameter('userId', userId) // 👈 Thêm dòng này để truyền tham số
 
@@ -265,13 +267,8 @@ export class BlogRepository {
       .leftJoin('blog.owner', 'owner')
       .leftJoin('blog.tags', 'tags')
       .leftJoin('blog.imageUrls', 'imageUrls')
-      .where('LOWER(blog.content) LIKE LOWER(:query)', {
-        query: `%${query}%`,
-      })
-      .orWhere('LOWER(owner.fullName) LIKE LOWER(:query)', {
-        query: `%${query}%`,
-      })
-      .orWhere('LOWER(tags.name) LIKE LOWER(:query)', {
+      .where('blog.status = :status', { status: 'PUBLISHED' })
+      .andWhere('(LOWER(blog.content) LIKE LOWER(:query) OR LOWER(tags.name) LIKE LOWER(:query))', {
         query: `%${query}%`,
       })
       .orderBy('blog.dateCreated', 'DESC')

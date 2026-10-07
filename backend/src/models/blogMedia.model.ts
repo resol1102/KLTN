@@ -9,6 +9,9 @@ export class BlogMedia {
   @Column({ type: 'text' })
   url!: string
 
+  @Column({ type: 'varchar', length: 16, default: 'IMAGE' })
+  type!: string
+
   @ManyToOne(() => Blog, (blog) => blog.imageUrls, {
     onDelete: 'CASCADE',
     nullable: false,

@@ -16,6 +16,27 @@ export class Blog {
   @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
   dateCreated!: Date
 
+  @Column({ type: 'datetime', nullable: true })
+  dateUpdated?: Date
+
+  @Column({ type: 'varchar', length: 24, default: 'PUBLISHED' })
+  status!: string
+
+  @Column({ type: 'varchar', length: 24, default: 'PENDING' })
+  moderationStatus!: string
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  moderationLabel?: string
+
+  @Column({ type: 'float', nullable: true })
+  moderationScore?: number
+
+  @Column({ type: 'text', nullable: true })
+  moderationReason?: string
+
+  @Column({ type: 'datetime', nullable: true })
+  moderatedAt?: Date
+
   @ManyToOne(() => RegisteredUser, { nullable: false })
   owner!: RegisteredUser
 

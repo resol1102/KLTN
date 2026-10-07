@@ -28,6 +28,24 @@ export class RegisteredUser {
   @Column({ type: 'varchar', default: 'REGISTERED_USER' })
   protected role: string = 'REGISTERED_USER' //default value is REGISTERED_USER
 
+  @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
+  protected status: string = 'ACTIVE'
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  protected phoneNumber?: string
+
+  @Column({ type: 'text', nullable: true })
+  protected avatar?: string
+
+  @Column({ type: 'boolean', default: false })
+  protected twoFactorEnabled: boolean = false
+
+  @Column({ type: 'int', default: 0 })
+  protected failedLoginCount: number = 0
+
+  @Column({ type: 'datetime', nullable: true })
+  protected lockedUntil?: Date
+
   constructor(email: string, password: string, fullName: string, dateOfBirth: Date) {
     this.email = email
     this.password = password

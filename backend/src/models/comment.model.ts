@@ -16,6 +16,9 @@ export abstract class Comment {
   @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
   protected date!: Date
 
+  @Column({ type: 'varchar', length: 16, default: 'VISIBLE' })
+  protected status: string = 'VISIBLE'
+
   @ManyToOne(() => Comment, { nullable: true, onDelete: 'CASCADE' })
   protected parentComment?: Comment
 

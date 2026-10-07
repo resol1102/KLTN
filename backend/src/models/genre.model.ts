@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, Entity, PrimaryGeneratedColumn, Index } from 'typeorm'
 import { v4 as uuidv4 } from 'uuid'
 
 @Entity('genres')
@@ -7,6 +7,7 @@ export class Genre {
   private id!: string
 
   @Column({ type: 'varchar', length: 100 })
+  @Index({ unique: true })
   private name!: string
 
   constructor(name: string, id?: string) {

@@ -19,6 +19,9 @@ export class Movie {
   @Column({ type: 'text', nullable: true })
   private trailerSource!: string
 
+  @Column({ type: 'longtext', nullable: true })
+  private trailerTranscript?: string
+
   @Column({ type: 'text' })
   private posterSource!: string
 

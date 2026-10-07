@@ -11,6 +11,9 @@ export class RateService {
   ) {}
 
   async rateMovie(userId: string, movieId: string, score: number): Promise<Rate | null> {
+    if (score < 1 || score > 10) {
+      throw new Error('Rate score must be between 1 and 10')
+    }
     const user = await this.userRepository.findOne(userId)
     if (!user) throw new Error('User not found')
 

@@ -12,9 +12,15 @@ export class Rate {
   @Column({ type: 'float' })
   @IsNotEmpty({ message: 'Rate score is required' })
   @IsNumber({}, { message: 'Rate score must be a number' })
-  @Min(0, { message: 'Rate score must be at least 0' })
+  @Min(1, { message: 'Rate score must be at least 1' })
   @Max(10, { message: 'Rate score must not exceed 10' })
   rateScore!: number
+
+  @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
+  createdAt!: Date
+
+  @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
+  updatedAt!: Date
 
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
   @IsNotEmpty({ message: 'User is required' })

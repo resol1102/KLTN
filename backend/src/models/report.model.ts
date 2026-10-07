@@ -11,6 +11,11 @@ export enum ReportReason {
   SEXUAL_CONTENT = 'Sexual content or nudity',
 }
 
+export enum ReportStatus {
+  PENDING = 'PENDING',
+  RESOLVED = 'RESOLVED',
+}
+
 @Entity('reports')
 @TableInheritance({ column: { type: 'varchar', name: 'type' } })
 export abstract class Report {
@@ -20,8 +25,20 @@ export abstract class Report {
   @Column({ type: 'enum', enum: ReportReason })
   protected reason!: ReportReason
 
+  @Column({ type: 'enum', enum: ReportStatus, default: ReportStatus.PENDING })
+  protected status: ReportStatus = ReportStatus.PENDING
+
+  @Column({ type: 'text', nullable: true })
+  protected deletionReason?: string
+
+  @Column({ type: 'datetime', nullable: true })
+  protected handledAt?: Date
+
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
   protected reporter!: RegisteredUser
+
+  @ManyToOne(() => RegisteredUser, { nullable: true, onDelete: 'SET NULL' })
+  protected handledBy?: RegisteredUser
 
   // Updated constructor to accept direct parameters
   constructor(reporter: RegisteredUser, reason: ReportReason) {
