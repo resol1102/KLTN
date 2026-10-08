@@ -12,6 +12,7 @@ import commentRouter from './routes/comment.route'
 import likeInteractionRouter from './routes/interaction.router'
 import notificationRouter from './routes/notification.route'
 import registeredUserRouter from './routes/registeredUser.route'
+import searchRouter from './routes/search.route'
 import dotenv from 'dotenv'
 import profileRouter from './routes/profile.route'
 import watchlistRouter from './routes/watchlist.route'
@@ -38,6 +39,7 @@ app.use('/api/blogs', blogRouter)
 app.use('/api/reports', reportRouter)
 app.use('/api/comments', commentRouter)
 app.use('/api/registeredusers', registeredUserRouter)
+app.use('/api/search', searchRouter)
 app.use('/api/genres', genreRouter)
 app.use('/api/tags', tagRouter)
 app.use('/api/comments', commentRouter)

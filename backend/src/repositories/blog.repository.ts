@@ -230,8 +230,8 @@ export class BlogRepository {
     // Group by blog_id and transform into the right structure
     return this.transformToResponseDTOList(blogs)
   }
-  async searchBlogs(query: string, userId: string): Promise<any[]> {
-    const blogs = await this.repository
+  async searchBlogs(query: string, userId: string, limit?: number): Promise<any[]> {
+    const queryBuilder = this.repository
       .createQueryBuilder('blog')
       .select([
         'blog.id as blog_id',
@@ -273,7 +273,9 @@ export class BlogRepository {
       })
       .orderBy('blog.dateCreated', 'DESC')
       .setParameter('userId', userId)
-      .getRawMany()
+
+    if (limit) queryBuilder.limit(limit)
+    const blogs = await queryBuilder.getRawMany()
 
     return this.transformToResponseDTOList(blogs)
   }

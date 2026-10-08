@@ -7,7 +7,7 @@ import { TagRepository } from '~/repositories/tag.repository'
 interface CreateBlogDTO {
   content: string
   userId: string
-  tags: { id: string; name?: string }[]
+  tags?: { id: string; name?: string }[]
   images?: { url: string }[]
 }
 
@@ -48,7 +48,7 @@ export class BlogService {
       throw new Error('Missing required dependencies for blog creation')
     }
 
-    const { content, userId, tags, images = [] } = blogData
+    const { content, userId, tags = [], images = [] } = blogData
 
     // Find the user
     const user = await this.userRepository.findById(userId)

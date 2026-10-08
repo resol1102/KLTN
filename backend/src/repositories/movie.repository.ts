@@ -52,14 +52,16 @@ export class MovieRepository {
     }
   }
 
-  async searchByTitle(title: string): Promise<Movie[]> {
+  async searchByTitle(title: string, limit?: number): Promise<Movie[]> {
     try {
-      return this.repository
+      const query = this.repository
         .createQueryBuilder('movie')
         .leftJoinAndSelect('movie.genres', 'genres')
         .leftJoinAndSelect('movie.casts', 'casts')
         .where('movie.title LIKE :title', { title: `%${title}%` })
-        .getMany()
+        .orderBy('movie.title', 'ASC')
+      if (limit) query.take(limit)
+      return query.getMany()
     } catch (error) {
       throw new Error((error as Error).message)
     }

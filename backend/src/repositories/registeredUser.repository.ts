@@ -60,6 +60,18 @@ export class RegisteredUserRepository {
     return this.repository.find()
   }
 
+  async searchByName(query: string, limit = 6): Promise<{ id: string; fullName: string }[]> {
+    const users = await this.repository
+      .createQueryBuilder('user')
+      .select(['user.id', 'user.fullName'])
+      .where('LOWER(user.fullName) LIKE LOWER(:query)', { query: `%${query}%` })
+      .andWhere('user.status = :status', { status: 'ACTIVE' })
+      .orderBy('user.fullName', 'ASC')
+      .take(limit)
+      .getMany()
+    return users.map((user) => ({ id: user.getId(), fullName: user.getFullName() }))
+  }
+
   async findById(id: string): Promise<RegisteredUser | null> {
     return await this.repository.findOne({
       where: { id: id } as FindOptionsWhere<RegisteredUser>,

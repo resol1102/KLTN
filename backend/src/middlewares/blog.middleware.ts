@@ -18,11 +18,7 @@ const baseBlogSchema = {
         id: Joi.string().required().messages({ 'string.base': 'Tag ID must be a string' }),
         name: Joi.string().optional(),
       }),
-    )
-    .min(1)
-    .messages({
-      'array.min': 'At least one tag is required',
-    }),
+    ),
   images: Joi.array()
     .items(
       Joi.object({
@@ -42,9 +38,7 @@ class CreateBlogValidationStrategy implements ValidationStrategy {
     content: baseBlogSchema.content.required().messages({
       'any.required': 'Content is required',
     }),
-    tags: baseBlogSchema.tags.required().messages({
-      'any.required': 'Tags are required',
-    }),
+    tags: baseBlogSchema.tags.optional(),
   })
 
   validate(req: Request, res: Response, next: NextFunction): void {
