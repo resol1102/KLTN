@@ -23,7 +23,7 @@ import * as React from 'react'
 import Wrapper from '../shared/Wrapper'
 import { columns } from './blog-columns'
 
-import { blogService } from '@/services/blogService'
+import { blogService } from '@/services/BlogService'
 import { BlogPost } from '@/types'
 
 export function ManageBlog() {

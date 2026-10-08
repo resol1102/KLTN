@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 import { getMovies, searchMoviesByTitle } from '@/services/movieService'
-import blogService from '@/services/blogService'
+import blogService from '@/services/BlogService'
 import { MovieType, BlogPost } from '@/types'
 import { Search } from 'lucide-react'
 import { useState } from 'react'

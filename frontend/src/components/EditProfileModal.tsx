@@ -51,28 +51,18 @@ export function EditProfileModal({
 
   // Handle update profile
   const [isLoading, setIsLoading] = useState<boolean>(false)
-  const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true)
     try {
-      setIsLoading(true)
       await updateProfile(id, values.fullName, values.dateOfBirth)
+      toast.success('Updated successfully')
+      updateProfileCallBack()
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Error occurs, please try again later.')
+      toast.error(error instanceof Error ? error.message : 'Could not update profile.')
     } finally {
       setIsLoading(false)
-      handleCallBack(error === null)
     }
-  }
-
-  async function handleCallBack(success: boolean) {
-    if (success) {
-      toast.success('Updated successfully')
-    } else {
-      toast.error(error)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    updateProfileCallBack()
   }
 
   // Main component render

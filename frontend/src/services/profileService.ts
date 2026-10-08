@@ -127,3 +127,12 @@ export const updateProfile = async (
 ): Promise<RegisteredUserProps> => {
   return postApi(`/profiles/${userId}/update`, { fullName: fullName, dateOfBirth: dateOfBirth }, 'updating profile')
 }
+
+export const changePassword = async (
+  userId: string,
+  oldPassword: string,
+  newPassword: string,
+  repassword: string,
+): Promise<void> => {
+  await postApi(`/profiles/${userId}/change-password`, { oldPassword, newPassword, repassword }, 'changing password')
+}

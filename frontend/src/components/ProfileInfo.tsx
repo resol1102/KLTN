@@ -1,5 +1,6 @@
 import { UserPlus } from 'lucide-react'
 import { EditProfileModal } from './EditProfileModal'
+import ChangePasswordModal from './ChangePasswordModal'
 import FollowInteractionModal from './FollowInteractionModal'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
@@ -107,13 +108,16 @@ const ProfileInfo = ({ dateOfBirth, email, fullName, id, isOwner, isFollowingPro
 
         {/* Edit profile */}
         {isOwner && (
-          <EditProfileModal
-            id={id || '1'}
-            fullName={fullName || 'Unknow'}
-            email={email || 'unknown@user.com'}
-            dateOfBirth={dateOfBirth instanceof Date ? dateOfBirth : new Date('1995-05-20')}
-            updateProfileCallBack={reload}
-          />
+          <>
+            <EditProfileModal
+              id={id || '1'}
+              fullName={fullName || 'Unknown'}
+              email={email || 'unknown@user.com'}
+              dateOfBirth={dateOfBirth instanceof Date ? dateOfBirth : new Date('1995-05-20')}
+              updateProfileCallBack={reload}
+            />
+            {id && <ChangePasswordModal userId={id} />}
+          </>
         )}
 
         {/* Follow */}
@@ -132,3 +136,4 @@ const ProfileInfo = ({ dateOfBirth, email, fullName, id, isOwner, isFollowingPro
 }
 
 export default ProfileInfo
+

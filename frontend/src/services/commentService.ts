@@ -31,7 +31,7 @@ export const CommentService = {
    * Fetch all comments for a movie
    */
   getMovieComments: (movieId: string) => {
-    return apiGet<MovieCommentProps[]>(`/comments/movie/${movieId}`).then((res) =>
+    return apiGet<MovieCommentResponse[]>(`/comments/movie/${movieId}`).then((res) =>
       res.data.map(CommentService.transformGetMovieCommentResponse),
     )
   },
@@ -45,24 +45,20 @@ export const CommentService = {
     )
   },
 
-  transformPostMovieCommentResponse: (response: MovieCommentResponse): MovieCommentProps => {
-    return {
-      id: response.id,
-      userName: response.user.fullName,
-      comment: response.content,
-      date: new Date(response.createdAt).toLocaleString(),
-      rating: response.score,
-    }
-  },
-  transformGetMovieCommentResponse: (response: MovieCommentProps): MovieCommentProps => {
-    return {
-      id: response.id,
-      userName: response.userName,
-      comment: response.comment,
-      date: new Date(response.date).toLocaleString(),
-      rating: response.rating,
-    }
-  },
+  transformPostMovieCommentResponse: (response: MovieCommentResponse): MovieCommentProps => ({
+    id: response.id,
+    user: response.user,
+    comment: response.content,
+    date: response.createdAt,
+    rating: response.score,
+  }),
+  transformGetMovieCommentResponse: (response: MovieCommentResponse): MovieCommentProps => ({
+    id: response.id,
+    user: response.user,
+    comment: response.content,
+    date: response.createdAt,
+    rating: response.score,
+  }),
 }
 
 export default CommentService

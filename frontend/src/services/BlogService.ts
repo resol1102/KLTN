@@ -1,9 +1,9 @@
 import { apiDelete, apiGet, apiPost } from '@/utils/axiosConfig'
-import { BlogPost, TagType } from '@/types'
+import { BlogPost } from '@/types'
 
 export interface CreateBlogPostRequest {
   content: string
-  tags: TagType[]
+  tags?: { id: string }[]
   images?: { url: string }[]
 }
 
@@ -31,7 +31,7 @@ export const blogService = {
   },
 
   /**
-   * Search blogs by content or title
+   * Search blogs by content or tag
    */
   searchBlogs: async (query: string) => {
     return await apiGet<BlogPost[]>(`/blogs/search?q=${encodeURIComponent(query)}`)
@@ -53,3 +53,4 @@ export const blogService = {
 }
 
 export default blogService
+

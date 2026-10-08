@@ -1,40 +1,36 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import BlogCard from './BlogCard'
 import SearchBar from './shared/SearchBar'
 import { Text } from './ui/typography'
 import { Loader2 } from 'lucide-react'
 import { BlogPost, MovieType } from '@/types'
-import BlogService from '@/services/blogService'
+import BlogService from '@/services/BlogService'
 
 interface ListBlogsProps {
   userId?: string
   blogs?: BlogPost[]
   showSearchBar?: boolean
+  composer?: ReactNode
 }
 
-const ListBlogs = ({ userId, blogs: propBlogs, showSearchBar = false }: ListBlogsProps) => {
+const ListBlogs = ({ userId, blogs: propBlogs, showSearchBar = false, composer }: ListBlogsProps) => {
   const [blogs, setBlogs] = useState<BlogPost[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // If blogs are provided as props, use them directly
     if (propBlogs) {
       setBlogs(propBlogs)
       setLoading(false)
       return
     }
 
-    // Otherwise fetch blogs from API
     const fetchBlogs = async () => {
       setLoading(true)
       setError(null)
-
       try {
         const response = await BlogService.getAllBlogs()
-        if (!Array.isArray(response.data)) {
-          throw new Error('Invalid response format from server')
-        }
+        if (!Array.isArray(response.data)) throw new Error('Invalid response format from server')
         setBlogs(response.data)
       } catch (err: unknown) {
         setError((err as Error).message)
@@ -43,50 +39,40 @@ const ListBlogs = ({ userId, blogs: propBlogs, showSearchBar = false }: ListBlog
       }
     }
 
-    fetchBlogs()
+    void fetchBlogs()
   }, [propBlogs])
 
   const handleSearch = (searchResults: string | MovieType[] | BlogPost[]) => {
-    try {
-      if (Array.isArray(searchResults) && searchResults.length > 0 && 'content' in searchResults[0]) {
-        setBlogs(searchResults as BlogPost[])
-        setError(null)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error searching blogs')
+    if (!Array.isArray(searchResults)) return
+    if (searchResults.length === 0 || 'content' in searchResults[0]) {
+      setBlogs(searchResults as BlogPost[])
+      setError(null)
     }
   }
 
-  if (loading) {
-    return (
-      <div className='flex justify-center items-center py-12'>
-        <Loader2 className='h-8 w-8 text-primary-yellow animate-spin' />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className='flex justify-center items-center py-12'>
-        <Text className='text-red-400'>{error}</Text>
-      </div>
-    )
-  }
-
   return (
-    <div className='flex flex-col items-center justify-center w-full'>
+    <div className='flex w-full flex-col items-center justify-center'>
       {showSearchBar && (
-        <div className='w-full mb-6'>
+        <div className='mb-6 w-full'>
           <SearchBar
-            searchType="blogs"
-            placeholder="Search blogs by content, author, or tags..."
+            searchType='blogs'
+            placeholder='Search blogs by content or tag...'
             onSearch={handleSearch}
           />
         </div>
       )}
-      
-      {blogs.length === 0 ? (
-        <div className='flex justify-center items-center py-10'>
+      {composer && <div className='mb-6 w-full overflow-hidden rounded-lg border border-tertiary-dark'>{composer}</div>}
+
+      {loading ? (
+        <div className='flex items-center justify-center py-12'>
+          <Loader2 className='h-8 w-8 animate-spin text-primary-yellow' />
+        </div>
+      ) : error ? (
+        <div className='flex items-center justify-center py-12'>
+          <Text className='text-red-400'>{error}</Text>
+        </div>
+      ) : blogs.length === 0 ? (
+        <div className='flex items-center justify-center py-10'>
           <Text className='text-muted-foreground'>No blogs found</Text>
         </div>
       ) : (
@@ -96,7 +82,6 @@ const ListBlogs = ({ userId, blogs: propBlogs, showSearchBar = false }: ListBlog
             blog={blog}
             isFirst={index === 0}
             isLast={index === blogs.length - 1}
-            isShowCommentDivider={false}
             userId={userId}
           />
         ))

@@ -6,7 +6,7 @@ import { ConfirmAlertDialog } from '../shared/ConfirmAlertDialog'
 import { ImageDialogCell } from '../shared/ImageDialogCell'
 import { Button } from '../ui/button'
 import { BlogPost, TagType } from '@/types'
-import { blogService } from '@/services/blogService'
+import { blogService } from '@/services/BlogService'
 import { toast } from 'sonner'
 
 // Function to get first image URL for display

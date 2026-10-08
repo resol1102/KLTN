@@ -10,7 +10,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import ReportDialog from './ReportModal'
 import { BlogPost } from '@/types'
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogFooter } from './ui/dialog'
-import BlogService from '@/services/blogService'
+import BlogService from '@/services/BlogService'
 import LikeService from '@/services/likeService'
 import { toast } from 'sonner'
 export interface BlogCardProps {
@@ -92,21 +92,6 @@ export default function BlogCard({
         )}
       </div>
 
-      <div className='flex items-center gap-2 mb-0 flex-wrap'>
-        {blog.tags.map((tag) => (
-          <Badge
-            key={tag.id}
-            variant='outline'
-            className='text-white cursor-pointer hover:border-primary-yellow hover:text-primary-yellow'
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-            }}
-          >
-            {tag.name}
-          </Badge>
-        ))}
-      </div>
     </>
   )
 
@@ -133,20 +118,27 @@ export default function BlogCard({
     >
       <CardHeader className='px-5 pt-4 pb-1 space-y-0'>
         <div className='flex items-center justify-between'>
-          <a href={`/profile/${blog.owner.id}`}>
-            <div className='flex items-center gap-2'>
+          <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'>
+            <a href={`/profile/${blog.owner.id}`} className='flex items-center gap-2'>
               <Avatar className='h-8 w-8'>
                 <AvatarImage src={`/api/placeholder/50/50`} />
                 <AvatarFallback>{blog.owner.fullName.slice(0, 2)}</AvatarFallback>
               </Avatar>
               <div className='flex flex-col ml-2'>
-                <div className='flex items-center gap-1'>
-                  <Text className='text-sm text-white'>{blog.owner.fullName}</Text>
-                </div>
+                <Text className='text-sm text-white'>{blog.owner.fullName}</Text>
                 <Text className='text-muted-foreground text-xs'>{new Date(blog.dateCreated).toLocaleString()}</Text>
               </div>
-            </div>
-          </a>
+            </a>
+            {blog.tags?.length > 0 && (
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {blog.tags.map((tag) => (
+                  <Badge key={tag.id} variant='outline' className='px-2 py-0.5 text-xs text-primary-yellow'>
+                    #{tag.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
           {userId === blog.owner?.id && (
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger>

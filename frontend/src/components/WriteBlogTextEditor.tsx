@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback } from './ui/avatar'
 import { format } from 'date-fns'
 import { tagService } from '@/services/tagService'
 import { DialogTitle } from '@radix-ui/react-dialog'
-import BlogService from '@/services/blogService'
+import BlogService from '@/services/BlogService'
 import { toast } from 'sonner'
 
 type WriteBlogTextEditorProps = {
@@ -29,8 +29,12 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
 
   useEffect(() => {
     const fetchTags = async () => {
-      const data = await tagService.getTags()
-      setDbTags(data)
+      try {
+        const data = await tagService.getTags()
+        setDbTags(data)
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Cannot load tags')
+      }
     }
     fetchTags()
   }, [])
@@ -54,32 +58,29 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
   }
 
   const handleSubmit = async () => {
-    if (content === '') {
+    if (!content.trim()) {
       toast.error('Content is required!')
       return
     }
 
     try {
       setIsSubmitingBlog(true)
-      setOpenEditor(false)
-
-      // Upload images to cloud
       const mediaCloudUrls = await uploadMediasToCloud(media)
-
       await BlogService.createBlog({
-        content: content,
+        content: content.trim(),
         images: mediaCloudUrls.map((url) => ({ url })),
-        tags: selectedTag,
+        tags: selectedTag.flatMap((tag) => (tag.id ? [{ id: tag.id }] : [])),
       })
       toast.success('Blog posted!')
-    } catch (err) {
-      toast.error((err as Error).message)
-    } finally {
-      setIsSubmitingBlog(false)
+      setOpenEditor(false)
       setContent('')
       setMedia([])
       setSelectedTags([])
       window.location.reload()
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setIsSubmitingBlog(false)
     }
   }
 
@@ -163,7 +164,7 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
               {/* Upload Input */}
               <label className='cursor-pointer text-gray-300 hover:text-white ml-auto'>
                 <Image className='w-5 h-5' />
-                <input type='file' accept='image/*' multiple hidden onChange={handleMediaUpload} />
+                <input type='file' accept='image/*,video/*' multiple hidden onChange={handleMediaUpload} />
               </label>
             </div>
 
@@ -203,3 +204,5 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
     </>
   )
 }
+
+

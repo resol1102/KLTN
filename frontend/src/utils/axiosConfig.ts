@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 const axiosInstance: AxiosInstance = axios.create({
-  baseURL: 'http://localhost:3001/api',
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -58,3 +58,4 @@ export const apiPut = <T, D = unknown>(url: string, data: D, config?: AxiosReque
 export const apiDelete = <T>(url: string, config?: AxiosRequestConfig) => axiosInstance.delete<T>(url, config)
 
 export default axiosInstance
+
