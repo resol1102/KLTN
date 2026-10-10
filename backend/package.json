@@ -17,6 +17,8 @@
     "migration:run": "npm run typeorm migration:run -- -d src/data-source.ts",
     "migration:revert": "npm run typeorm migration:revert -- -d src/data-source.ts",
     "migration:show": "npm run typeorm migration:show -- -d src/data-source.ts",
+    "export:tmdb": "tsx scripts/export-tmdb-movies.ts",
+    "import:tmdb": "tsx scripts/import-tmdb-movies.ts",
     "mysql:up": " cd db && docker-compose up -d",
     "mysql:down": " cd db && docker-compose down -v",
     "db:seed": "docker exec -i hdmovie mysql -u root -p123456 HDmoVie < db/init.sql"

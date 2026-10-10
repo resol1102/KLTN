@@ -56,6 +56,32 @@ Use this command to insert sample data into your MySQL database:
 
 This will execute all pending migrations and update the database schema.
 
+### 🎬 Export Movie Data from TMDb
+
+Set a TMDb API Read Access Token in the backend `.env` file (never put it in the frontend):
+
+```env
+TMDB_ACCESS_TOKEN=your_tmdb_read_access_token
+```
+
+First export movies to JSON. This step does not connect to or change the database:
+
+```sh
+npm run export:tmdb -- --count=1000 --sort=popularity --language=en-US
+```
+
+The exporter accepts 500–2,000 movies. Use `--sort=top_rated` for a vote-count-filtered top-rated list, `--language=vi-VN` to request Vietnamese metadata, or `--out=data/movies.json` to choose another output file. It writes TMDb IDs beside each record for reference and maps movie fields to the current `Movie` model; generated local UUIDs are omitted. `voteAvg` and `voteCount` are TMDb aggregate values, not per-user rows in the HDmoVie `rates` table.
+
+Import the exported records into the existing schema with:
+
+```sh
+npm run import:tmdb -- --in=data/tmdb-movies.json
+```
+
+The import uses an exact case-insensitive title and release date match to update existing movies; otherwise it inserts a movie. It updates genre/cast links and metadata in one database transaction. Since the current schema has no TMDb ID field, matching relies on title and release date.
+
+TMDb's standard API terms restrict use of TMDb content in AI/ML applications and cap caching at six months. Do not use imported records for embeddings or AI search unless TMDb has granted written permission for that purpose. Follow TMDb's attribution requirements in the application.
+
 ### 🧰 Generate a New Migration
 
 To generate a new migration file after changing your entities, run:
