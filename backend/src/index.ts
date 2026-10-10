@@ -19,6 +19,7 @@ import watchlistRouter from './routes/watchlist.route'
 import followRouter from './routes/followInteraction.route'
 import rateRouter from './routes/rate.route'
 import castRouter from './routes/cast.route'
+import adminRouter from './routes/admin.route'
 import { authenticateToken } from './middlewares/auth.middleware'
 dotenv.config()
 
@@ -51,6 +52,7 @@ app.use('/api/watchlists', watchlistRouter)
 app.use('/api/follow', followRouter)
 app.use('/api/rates', rateRouter)
 app.use('/api/casts', castRouter)
+app.use('/api/admin', adminRouter)
 app.get('/', (req, res) => {
   res.send('HDmoVie API is running')
 })

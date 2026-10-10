@@ -92,6 +92,10 @@ export class RegisteredUser {
     return this.role
   }
 
+  public getStatus(): string {
+    return this.status
+  }
+
   public setPassword(password: string): void {
     this.password = password
   }

@@ -24,7 +24,17 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
     if (accessToken) {
       try {
-        const user = jwt.verify(accessToken, ACCESS_TOKEN_SECRET)
+        const user = jwt.verify(accessToken, ACCESS_TOKEN_SECRET) as JwtPayload & { id: string }
+        const account = await registeredUserRepository.findOne(user.id)
+        if (!account || account.getStatus() !== 'ACTIVE') {
+          res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+          })
+          res.status(403).json({ message: 'Account is not active' })
+          return
+        }
         res.locals.user = user
         return next()
       } catch (err) {
@@ -51,7 +61,17 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
       }
 
       try {
-        const user = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET)
+        const user = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET) as JwtPayload & { id: string }
+        const account = await registeredUserRepository.findOne(user.id)
+        if (!account || account.getStatus() !== 'ACTIVE') {
+          res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+          })
+          res.status(403).json({ message: 'Account is not active' })
+          return
+        }
         res.locals.user = user
         console.log(newAccessToken)
 
@@ -97,7 +117,7 @@ export const optionalAuthenticateToken = async (req: Request, res: Response, nex
       try {
         const decoded = jwt.verify(accessToken, ACCESS_TOKEN_SECRET) as JwtPayload
         const user = await registeredUserRepository.findOne(decoded.id)
-        if (user) {
+        if (user && user.getStatus() === 'ACTIVE') {
           res.locals.user = user
         }
         return next()
@@ -120,7 +140,7 @@ export const optionalAuthenticateToken = async (req: Request, res: Response, nex
       try {
         const decoded = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET) as JwtPayload
         const user = await registeredUserRepository.findOne(decoded.id)
-        if (user) {
+        if (user && user.getStatus() === 'ACTIVE') {
           res.locals.user = user
 
           // Gửi token mới về cho client (nếu frontend cần lưu lại)

@@ -26,11 +26,8 @@ import { ChevronDown, Clapperboard, LogOut, NotebookPen, Settings, User, UsersRo
 import * as React from 'react'
 import { ManageBlog } from './blog-admin/ManageBlog'
 import { ManageMovie } from './movie-admin/ManageMovie'
+import AdminOperations from './admin/AdminOperations'
 
-import ManageBlogCommentReport from './blog-admin/ManageBlogCommentReport'
-import ManageMovieCommentReport from './movie-admin/ManageMovieCommentReport'
-
-import ManageBlogReport from './blog-admin/ManageBlogReport'
 import ManageCast from './cast-admin/ManageCast'
 import ManageTag from './tag-admin/ManageTag'
 import ManageGenre from './genre-admin/ManageGenre'
@@ -54,7 +51,6 @@ const items: MenuItem[] = [
       { title: 'Movies', key: 'movies' },
       { title: 'Casts', key: 'casts' },
       { title: 'Genres', key: 'genres' },
-      { title: 'Movie Comment Report', key: 'movie_comment_report' },
     ],
   },
   {
@@ -63,17 +59,24 @@ const items: MenuItem[] = [
     icon: NotebookPen,
     subItems: [
       { title: 'Blogs', key: 'blogs' },
-      { title: 'Blog Report', key: 'blog_report' },
-      { title: 'Comment Report', key: 'conmment_report' },
       { title: 'Tags', key: 'tags' },
     ],
   },
-  { title: 'Manage User', key: 'user', icon: UsersRound },
+  {
+    title: 'Admin Operations',
+    key: 'admin',
+    icon: UsersRound,
+    subItems: [
+      { title: 'Analytics Dashboard', key: 'admin_analytics' },
+      { title: 'Manage Users', key: 'admin_users' },
+      { title: 'Reports', key: 'admin_reports' },
+    ],
+  },
   { title: 'Settings', key: 'settings', icon: Settings },
 ]
 
 export default function AppSidebar() {
-  const [selected, setSelected] = React.useState<string>('home')
+  const [selected, setSelected] = React.useState<string>('admin_analytics')
   const [expanded, setExpanded] = React.useState<string | null>(null)
   const navigate = useNavigate()
 
@@ -95,18 +98,16 @@ export default function AppSidebar() {
         return <ManageCast />
       case 'genres':
         return <ManageGenre />
-      case 'movie_comment_report':
-        return <ManageMovieCommentReport />
       case 'blogs':
         return <ManageBlog />
-      case 'blog_report':
-        return <ManageBlogReport />
-      case 'conmment_report':
-        return <ManageBlogCommentReport />
       case 'tags':
         return <ManageTag />
-      case 'user':
-        return <div>📅User Dashboard</div>
+      case 'admin_users':
+        return <AdminOperations section='users' />
+      case 'admin_reports':
+        return <AdminOperations section='reports' />
+      case 'admin_analytics':
+        return <AdminOperations section='analytics' />
       case 'settings':
         return <div>⚙️ Settings content</div>
       default:
