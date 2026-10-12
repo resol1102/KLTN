@@ -10,6 +10,7 @@ import { NotificationObserverConfig } from '~/config/notification-observer-confi
 
 import { createMovieCommentMiddleware, createBlogCommentMiddleware } from '~/middlewares/comment.middleware'
 import { authenticateToken, isAdmin } from '~/middlewares/auth.middleware'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 const commentRouter = Router()
 
@@ -25,6 +26,7 @@ const commentService = new CommentService(
   movieRepository,
   blogRepository,
   notificationEventManager,
+  new InteractionLogService(AppDataSource),
 )
 // Initialize CommentController
 const commentController = new CommentController(commentService)

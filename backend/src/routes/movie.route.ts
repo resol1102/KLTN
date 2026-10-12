@@ -13,6 +13,7 @@ import { authenticateToken, isAdmin, optionalAuthenticateToken } from '~/middlew
 import { RateService } from '~/services/rate.service'
 import { RateRepository } from '~/repositories/rate.repository'
 import { RegisteredUserRepository } from '~/repositories/registeredUser.repository'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 const movieRouter = Router()
 
@@ -29,7 +30,7 @@ const genreService = new GenreService(genreRepository)
 const rateService = new RateService(rateRepository, movieRepository, registeredUserRepository)
 
 const movieService = new MovieService(movieRepository, castService, genreService, commentRepository, rateService)
-const movieController = new MovieController(movieService)
+const movieController = new MovieController(movieService, new InteractionLogService(AppDataSource))
 
 // Define routes
 //GET route

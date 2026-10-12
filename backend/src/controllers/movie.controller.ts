@@ -2,9 +2,13 @@ import { Request, Response } from 'express'
 import { Movie } from '~/models/movie.model'
 import { MovieService } from '~/services/movie.service'
 import { MovieType } from '~/type'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 export class MovieController {
-  constructor(private movieService: MovieService) {}
+  constructor(
+    private movieService: MovieService,
+    private interactionLogService?: InteractionLogService,
+  ) {}
 
   async getAllMovies(req: Request, res: Response): Promise<void> {
     try {
@@ -56,6 +60,13 @@ export class MovieController {
       }
 
       const movie = await this.movieService.getMovieDetail(movieId, userId)
+      await this.interactionLogService?.recordSafely({
+        action: 'VIEW',
+        targetType: 'MOVIE',
+        targetId: movieId,
+        userId,
+        sessionId: req.header('x-session-id')?.slice(0, 128),
+      })
       res.status(200).json(movie)
     } catch (error) {
       console.error('Error fetching movie:', error)
