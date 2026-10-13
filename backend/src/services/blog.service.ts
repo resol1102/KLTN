@@ -23,6 +23,8 @@ interface BlogResponseDTO {
   imageUrls: { id: string; url: string }[]
   likeCount?: number
   commentCount?: number
+  status?: string
+  moderationStatus?: string
   isLiked: boolean
 }
 
@@ -69,6 +71,8 @@ export class BlogService {
 
     // Create new blog
     const blog = new Blog(user, content, tagEntities, [])
+    // Publish immediately while the post waits for manual moderation.
+    blog.status = 'PUBLISHED'
 
     // Create and associate blog media if any
     if (images.length > 0) {
@@ -79,8 +83,16 @@ export class BlogService {
     // Save blog with associated media (cascade: true in Blog model will save imageUrls)
     const savedBlog = await this.blogRepository.create(blog)
 
-    // Return the saved blog through the repository's findById to ensure consistent format
-    return await this.blogRepository.findById(savedBlog.getId(), userId)
+    return {
+      id: savedBlog.getId(),
+      content: savedBlog.content,
+      dateCreated: savedBlog.dateCreated,
+      owner: { id: user.getId(), fullName: user.getFullName() },
+      tags: tagEntities.map((tag) => ({ id: tag.id, name: tag.name })),
+      imageUrls: savedBlog.imageUrls.map((image) => ({ id: image.id, url: image.url })),
+      moderationStatus: savedBlog.moderationStatus,
+      status: savedBlog.status,
+    } as BlogResponseDTO
   }
 
   async deleteBlog(blogId: string, userId: string): Promise<void> {
