@@ -7,6 +7,7 @@ import { apiGet, apiPost } from '@/utils/axiosConfig'
 type SearchUser = { id: string; fullName: string }
 type SearchSuggestions = { movies: MovieType[]; blogs: BlogPost[]; users: SearchUser[] }
 type TrendingSearch = { query: string; count: number }
+type TrendingTopic = { id: string; label: string; blogCount: number; representativeBlog: { id: string; content: string; ownerId: string; ownerName: string } | null }
 
 const RECENT_SEARCH_KEY = 'hdmovie-recent-searches'
 const EMPTY_SUGGESTIONS: SearchSuggestions = { movies: [], blogs: [], users: [] }
@@ -33,6 +34,7 @@ export function SearchBar({
   const [suggestions, setSuggestions] = useState<SearchSuggestions>(EMPTY_SUGGESTIONS)
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const [trendingSearches, setTrendingSearches] = useState<TrendingSearch[]>([])
+  const [trendingTopics, setTrendingTopics] = useState<TrendingTopic[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -63,6 +65,9 @@ export function SearchBar({
     apiGet<TrendingSearch[]>('/search/trending')
       .then((response) => setTrendingSearches(response.data))
       .catch(() => setTrendingSearches([]))
+    apiGet<{ data: { topics: TrendingTopic[] } }>('/trending/topics?limit=5')
+      .then((response) => setTrendingTopics(response.data.data.topics ?? []))
+      .catch(() => setTrendingTopics([]))
     if (token) {
       apiGet<string[]>('/search/recent')
         .then((response) => setRecentSearches(response.data))
@@ -143,11 +148,16 @@ export function SearchBar({
     navigate(`/profile/${user.id}`)
   }
 
+  const openTopic = (topicId: string) => {
+    closeSearch()
+    navigate(`/trending/topics/${topicId}`)
+  }
+
   return (
     <div ref={rootRef} className='relative flex items-center'>
       <form
         onSubmit={submitSearch}
-        className={`flex items-center rounded-md bg-primary-dark text-white transition-all duration-300 ${isExpanded ? 'w-64 ring-2 ring-primary-yellow' : 'w-10'} `}
+        className={`flex items-center rounded-md bg-transparent text-white transition-all duration-300 ${isExpanded ? 'w-[min(32rem,calc(100vw-1.5rem))] ring-2 ring-primary-yellow' : 'w-10'} `}
       >
         <button
           type='button'
@@ -157,7 +167,7 @@ export function SearchBar({
             onExpandChange(true)
           }}
           aria-label='Open global search'
-          className='p-2 focus:outline-none'
+          className='rounded-full p-2 transition-colors hover:bg-white/10 focus:outline-none'
         >
           <Search className='h-5 w-5 cursor-pointer' />
         </button>
@@ -183,7 +193,7 @@ export function SearchBar({
       </form>
 
       {showPanel && (
-        <div className='absolute right-0 top-full z-[1100] mt-2 max-h-[min(70vh,36rem)] w-[min(30rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-tertiary-dark bg-secondary-dark p-3 text-white shadow-2xl'>
+        <div className='absolute right-0 top-full z-[1100] mt-2 max-h-[min(70vh,36rem)] w-[min(32rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-tertiary-dark bg-secondary-dark p-3 text-white shadow-2xl'>
           {query.trim().length >= 2 ? (
             <>
               {isLoading && <div className='flex items-center gap-2 px-2 py-3 text-sm text-gray-400'><Loader2 size={16} className='animate-spin' /> Searching…</div>}
@@ -203,13 +213,23 @@ export function SearchBar({
             </>
           ) : (
             <>
+              {trendingTopics.length > 0 && <SearchGroup title='Trending topics' icon={<Flame size={15} />}>
+                {trendingTopics.slice(0, 5).map((topic) => {
+                  const preview = topic.representativeBlog?.content?.trim() ?? ''
+                  const shortPreview = preview.length > 140 ? `${preview.slice(0, 140).trimEnd()}...` : preview
+                  return <button key={topic.id} type='button' onClick={() => openTopic(topic.id)} className='block w-full rounded-lg px-3 py-2 text-left hover:bg-tertiary-dark'>
+                    <span className='block text-sm font-semibold text-white'>{topic.label} <span className='text-xs font-normal text-gray-400'>({topic.blogCount})</span></span>
+                    {shortPreview && <span className='mt-0.5 block text-xs italic text-gray-400'>{shortPreview}</span>}
+                  </button>
+                })}
+              </SearchGroup>}
               {recentSearches.length > 0 && <SearchGroup title='Recent searches' icon={<Clock3 size={15} />}>
                 {recentSearches.map((item) => <SearchItem key={item} onClick={() => selectRecent(item)}>{item}</SearchItem>)}
               </SearchGroup>}
               {trendingSearches.length > 0 && <SearchGroup title='Trending this week' icon={<Flame size={15} />}>
                 {trendingSearches.map((item) => <SearchItem key={item.query} onClick={() => selectRecent(item.query)}>{item.query}</SearchItem>)}
               </SearchGroup>}
-              {recentSearches.length === 0 && trendingSearches.length === 0 && <p className='px-2 py-3 text-sm text-gray-400'>Search movies, blogs, or people.</p>}
+              {recentSearches.length === 0 && trendingSearches.length === 0 && trendingTopics.length === 0 && <p className='px-2 py-3 text-sm text-gray-400'>Search movies, blogs, or people.</p>}
             </>
           )}
         </div>

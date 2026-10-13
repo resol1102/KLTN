@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { DataSource, FindOptionsWhere, Repository } from 'typeorm'
+import { DataSource, FindOptionsWhere, In, Repository } from 'typeorm'
 import { Movie } from '~/models/movie.model'
 
 export class MovieRepository {
@@ -117,21 +117,32 @@ export class MovieRepository {
   }
   async findTrendingMovies(limit: number): Promise<Movie[]> {
     try {
-      // Get all movies with their vote counts and comment counts
-      const allMovies = await this.repository
-        .createQueryBuilder('movie')
+      const rows = (await this.repository.query(
+        `SELECT movie.id,
+            COUNT(DISTINCT CASE WHEN log.action = 'VIEW' THEN COALESCE(log.userId, log.sessionId, log.id) END) AS recentViews,
+            COUNT(DISTINCT comment.id) AS recentComments,
+            COALESCE(movie.voteCount, 0) AS legacyVotes
+         FROM movies movie
+         LEFT JOIN interaction_logs log ON log.targetType = 'MOVIE' AND log.targetId = movie.id
+           AND log.action = 'VIEW' AND log.createdAt >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 7 DAY)
+         LEFT JOIN comments comment ON comment.movieId = movie.id AND comment.type = 'MOVIE'
+           AND comment.status = 'VISIBLE' AND comment.date >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 7 DAY)
+         GROUP BY movie.id, movie.voteCount
+         HAVING recentViews + recentComments > 0
+         ORDER BY (recentViews + 4 * recentComments + 0.05 * LOG(1 + legacyVotes)) DESC,
+           recentComments DESC, recentViews DESC
+         LIMIT ?`,
+        [Math.max(1, Math.min(limit, 50))],
+      )) as { id: string }[]
+      if (!rows.length) return []
+      const ids = rows.map((row) => row.id)
+      const movies = await this.repository.createQueryBuilder('movie')
         .leftJoinAndSelect('movie.genres', 'genres')
         .leftJoinAndSelect('movie.casts', 'casts')
-        .leftJoin('Comment', 'comments', 'comments.movieId = movie.id')
-        .addSelect('COUNT(DISTINCT comments.id)', 'commentCount')
-        .groupBy('movie.id')
-        .addGroupBy('genres.id')
-        .addGroupBy('casts.id')
-        .orderBy('(movie.voteCount + COUNT(DISTINCT comments.id))', 'DESC')
+        .whereInIds(ids)
         .getMany()
-
-      // Return only the requested limit
-      return allMovies.slice(0, limit)
+      const moviesById = new Map(movies.map((movie) => [movie.getId(), movie]))
+      return ids.map((id) => moviesById.get(id)).filter((movie): movie is Movie => Boolean(movie))
     } catch (error) {
       throw new Error((error as Error).message)
     }

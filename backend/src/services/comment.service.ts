@@ -6,6 +6,7 @@ import { MovieComment } from '~/models/movieComment.model'
 import { BlogComment } from '~/models/blogComment.model'
 import { Comment } from '~/models/comment.model'
 import { NotificationEventManager } from '~/patterns/observers/notification-event-manager'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 export class CommentService {
   constructor(
@@ -14,6 +15,7 @@ export class CommentService {
     private movieRepository: MovieRepository,
     private blogRepository: BlogRepository,
     private notificationEventManager: NotificationEventManager,
+    private interactionLogService?: InteractionLogService,
   ) {}
 
   async commentOnMovie({
@@ -42,7 +44,14 @@ export class CommentService {
     }
 
     const movieComment = new MovieComment(user, content, new Date(), movie, parentComment)
-    return this.commentRepository.saveMovieComment(movieComment)
+    const savedComment = await this.commentRepository.saveMovieComment(movieComment)
+    await this.interactionLogService?.recordSafely({
+      action: 'COMMENT',
+      targetType: 'MOVIE',
+      targetId: movieId,
+      userId,
+    })
+    return savedComment
   }
 
   async getBlogComments(blogId: string, userId: string): Promise<BlogComment[]> {
@@ -71,6 +80,12 @@ export class CommentService {
 
     const blogComment = new BlogComment(user, content, new Date(), blog, parentComment)
     const savedComment = await this.commentRepository.saveBlogComment(blogComment)
+    await this.interactionLogService?.recordSafely({
+      action: 'COMMENT',
+      targetType: 'BLOG',
+      targetId: blogId,
+      userId,
+    })
 
     // Notify observers about the comment event
     await this.notificationEventManager.notify({

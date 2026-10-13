@@ -11,6 +11,7 @@ import { CommentRepository } from '~/repositories/comment.repository'
 import { BlogRepository } from '~/repositories/blog.repository'
 import { NotificationObserverConfig } from '~/config/notification-observer-config'
 import { createRateMiddleware, createRateWithCommentMiddleware } from '~/middlewares/rate.middleware'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 const rateRouter = Router()
 
@@ -28,6 +29,7 @@ const commentService = new CommentService(
   movieRepository,
   blogRepository,
   notificationEventManager,
+  new InteractionLogService(AppDataSource),
 )
 const rateController = new RateController(rateService, commentService)
 

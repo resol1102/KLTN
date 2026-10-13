@@ -4,11 +4,13 @@ import { BlogRepository } from '~/repositories/blog.repository'
 import { LikeInteraction } from '../models/likeInteraction.model'
 import { DataSource } from 'typeorm'
 import { NotificationEventManager } from '~/patterns/observers/notification-event-manager'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 export class InteractionService {
   private likeInteractionRepo: LikeInteractionRepository
   private userRepo: RegisteredUserRepository
   private blogRepo: BlogRepository
+  private interactionLogService: InteractionLogService
 
   constructor(
     dataSource: DataSource,
@@ -17,6 +19,7 @@ export class InteractionService {
     this.likeInteractionRepo = new LikeInteractionRepository(dataSource)
     this.userRepo = new RegisteredUserRepository(dataSource)
     this.blogRepo = new BlogRepository(dataSource)
+    this.interactionLogService = new InteractionLogService(dataSource)
   }
 
   async likeBlog(
@@ -58,6 +61,12 @@ export class InteractionService {
     }
 
     await this.likeInteractionRepo.save(likeInteraction)
+    await this.interactionLogService.recordSafely({
+      action: isLiking ? 'LIKE' : 'UNLIKE',
+      targetType: 'BLOG',
+      targetId: blogId,
+      userId,
+    })
 
     // Notify observers about the like event if user is not blog owner
     const blogOwner = blog.getOwner()

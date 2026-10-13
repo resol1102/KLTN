@@ -17,6 +17,7 @@ import RegisterForm from './pages/Register'
 import TestComponent from './pages/TestComponent'
 import Home from './pages/Home'
 import SearchResultsPage from './pages/SearchResults'
+import TrendingTopicPage from './pages/TrendingTopic'
 import PublicRoute from './components/PublicRoute'
 import PrivateRoute from './components/PrivateRoute'
 import { Toaster } from '@/components/ui/sonner' // hoặc từ "sonner" nếu dùng trực tiếp
@@ -36,6 +37,7 @@ function App() {
           <Route path='/' element={<Home />} />
           <Route path='/about' element={<About />} />
           <Route path='/search' element={<SearchResultsPage />} />
+          <Route path='/trending/topics/:topicId' element={<TrendingTopicPage />} />
           <Route path='/movie/:id' element={<Movie />} />
           <Route path='/test' element={<TestComponent />} />
           <Route path='/explore' element={<Explore />} />

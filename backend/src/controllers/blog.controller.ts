@@ -1,8 +1,12 @@
 import { Request, Response } from 'express'
 import { BlogService } from '~/services/blog.service'
+import { InteractionLogService } from '~/services/interactionLog.service'
 
 export class BlogController {
-  constructor(private blogService: BlogService) {}
+  constructor(
+    private blogService: BlogService,
+    private interactionLogService?: InteractionLogService,
+  ) {}
 
   async getAllBlogs(req: Request, res: Response): Promise<void> {
     try {
@@ -20,13 +24,21 @@ export class BlogController {
     try {
       const { blogId } = req.params
       const user = res.locals.user
-      const userId = user.id
+      const userId = user?.id ?? ''
       const blog = await this.blogService.getBlogById(blogId, userId)
 
       if (!blog) {
         res.status(404).json({ message: 'Blog not found' })
         return
       }
+
+      await this.interactionLogService?.recordSafely({
+        action: 'VIEW',
+        targetType: 'BLOG',
+        targetId: blogId,
+        userId: user?.id,
+        sessionId: req.header('x-session-id')?.slice(0, 128),
+      })
 
       res.status(200).json(blog)
     } catch (error) {

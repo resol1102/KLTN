@@ -7,6 +7,7 @@ import { RegisteredUserRepository } from '~/repositories/registeredUser.reposito
 import { TagRepository } from '~/repositories/tag.repository'
 import { createBlogMiddleware } from '~/middlewares/blog.middleware'
 import { authenticateToken, optionalAuthenticateToken } from '~/middlewares/auth.middleware'
+import { InteractionLogService } from '~/services/interactionLog.service'
 // import { authMiddleware } from '~/middlewares/auth.middleware'
 
 const blogRouter = Router()
@@ -17,12 +18,12 @@ const userRepository = new RegisteredUserRepository(AppDataSource)
 const tagRepository = new TagRepository(AppDataSource)
 
 const blogService = new BlogService(blogRepository, userRepository, tagRepository)
-const blogController = new BlogController(blogService)
+const blogController = new BlogController(blogService, new InteractionLogService(AppDataSource))
 
 // Define routes
 blogRouter.get('/', optionalAuthenticateToken, (req, res) => blogController.getAllBlogs(req, res))
 blogRouter.get('/search', optionalAuthenticateToken, (req, res) => blogController.searchBlogs(req, res))
-blogRouter.get('/:blogId', authenticateToken, (req, res) => blogController.getBlogById(req, res))
+blogRouter.get('/:blogId', optionalAuthenticateToken, (req, res) => blogController.getBlogById(req, res))
 blogRouter.post('/', authenticateToken, createBlogMiddleware, (req, res) => blogController.createBlog(req, res))
 blogRouter.delete('/:blogId', authenticateToken, (req, res) => blogController.deleteBlog(req, res))
 

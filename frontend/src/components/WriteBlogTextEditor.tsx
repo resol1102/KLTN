@@ -71,7 +71,7 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
         images: mediaCloudUrls.map((url) => ({ url })),
         tags: selectedTag.flatMap((tag) => (tag.id ? [{ id: tag.id }] : [])),
       })
-      toast.success('Blog posted!')
+      toast.success('Blog posted and visible while awaiting admin review.')
       setOpenEditor(false)
       setContent('')
       setMedia([])
@@ -196,7 +196,7 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
                 handleSubmit()
               }}
             >
-              Publish Blog
+              Post blog
             </Button>
           </DialogFooter>
         </DialogContent>

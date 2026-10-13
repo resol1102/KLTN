@@ -9,10 +9,24 @@ const axiosInstance: AxiosInstance = axios.create({
   timeout: 10000,
 })
 
+const GUEST_SESSION_KEY = 'hdmovie-guest-session-id'
+
+function getGuestSessionId(): string {
+  let sessionId = localStorage.getItem(GUEST_SESSION_KEY)
+  if (!sessionId) {
+    sessionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `guest-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    localStorage.setItem(GUEST_SESSION_KEY, sessionId)
+  }
+  return sessionId
+}
+
 // ✅ Correct way: use .set() on AxiosHeaders
 axiosInstance.interceptors.request.use(
   (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
     const token = localStorage.getItem('access-token')
+    config.headers.set('X-Session-Id', getGuestSessionId())
     if (token && config.headers) {
       config.headers.set('Authorization', `Bearer ${token}`)
     }
