@@ -295,7 +295,7 @@ export default function Header() {
       {/* Right Section */}
       <div className='flex items-center gap-1 md:gap-4 relative' ref={searchRef}>
         {/* Search Icon */}
-        <SearchBar placeholder='Search...' onExpandChange={(expanded) => setIsSearchOpen(expanded)} />
+        <SearchBar placeholder='Search movies, blogs, users...' onExpandChange={(expanded) => setIsSearchOpen(expanded)} />
 
         {/* Notification & Profile (hidden on mobile when search is open) */}
         <div
