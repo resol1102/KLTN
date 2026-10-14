@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm'
-import { Blog } from '~/models/blog.model'
+import { Blog, BlogModerationStatus } from '~/models/blog.model'
 import { RegisteredUser } from '~/models/registeredUser.model'
 
 export type AnalyticsRange = { from: string; to: string }
@@ -56,14 +56,20 @@ export class AdminService {
       .getRawOne()
   }
 
-  async getModerationQueue(query = '') {
+  async getModerationQueue(query = '', status?: 'ALL' | BlogModerationStatus) {
     const repository = this.dataSource.getRepository(Blog)
     const builder = repository
       .createQueryBuilder('blog')
       .leftJoinAndSelect('blog.owner', 'owner')
       .leftJoinAndSelect('blog.tags', 'tags')
-      .where('blog.moderationStatus = :status', { status: 'REVIEW_FAILED' })
-      .orderBy('blog.dateCreated', 'ASC')
+      .leftJoinAndSelect('blog.moderatedBy', 'moderator')
+      .orderBy('blog.dateCreated', 'DESC')
+
+    if (status !== 'ALL') {
+      builder.andWhere('blog.moderationStatus IN (:...statuses)', {
+        statuses: status ? [status] : ['PENDING', 'APPROVED', 'VIOLATED', 'REVIEW_FAILED'],
+      })
+    }
 
     if (query.trim()) {
       builder.andWhere(
@@ -83,7 +89,7 @@ export class AdminService {
     const repository = this.dataSource.getRepository(Blog)
     const blog = await repository.findOne({ where: { id: blogId } })
     if (!blog) throw new Error('Blog not found')
-    if (blog.moderationStatus !== 'REVIEW_FAILED') throw new Error('Blog is not awaiting review')
+    if (!['PENDING', 'REVIEW_FAILED'].includes(blog.moderationStatus)) throw new Error('Blog is not awaiting review')
 
     const moderatedAt = new Date()
     const update =
@@ -93,12 +99,14 @@ export class AdminService {
             moderationStatus: 'APPROVED',
             moderationReason: null,
             moderatedAt,
+            moderatedBy: { id: adminId },
           }
         : {
             status: 'HIDDEN',
             moderationStatus: 'VIOLATED',
             moderationReason: reason?.trim() || 'Rejected by an administrator',
             moderatedAt,
+            moderatedBy: { id: adminId },
           }
     await repository.update(
       { id: blogId },

@@ -122,6 +122,7 @@ export class BlogRepository {
       .leftJoin('blog.tags', 'tags')
       .leftJoin('blog.imageUrls', 'imageUrls')
       .where('blog.id = :id', { id })
+      .andWhere('blog.status = :status', { status: 'PUBLISHED' })
       .getOne()
 
     if (!blog) {
@@ -222,6 +223,7 @@ export class BlogRepository {
       .leftJoin('blog.tags', 'tags')
       .leftJoin('blog.imageUrls', 'imageUrls')
       .where('owner.id = :userId', { userId })
+      .andWhere('blog.status = :status', { status: 'PUBLISHED' })
       .orderBy('blog.dateCreated', 'DESC')
       .skip(offset)
       .take(limit)

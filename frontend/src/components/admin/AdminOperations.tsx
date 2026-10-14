@@ -7,7 +7,6 @@ import { Trash2 } from 'lucide-react'
 
 type Section = 'users' | 'reports' | 'analytics'
 type User = { id: string; fullName: string; email: string; role: string; status: string }
-type Blog = { id: string; content: string; dateCreated: string; owner?: { fullName: string }; tags?: { name: string }[] }
 type Report = { id: string; type: string; reason: string; status: string; reporterId: string; reporterName: string; reporterEmail: string; blogId?: string; blogContent?: string; commentId?: string; commentType?: string; commentContent?: string; contentOwnerId?: string; contentOwnerName?: string; contentOwnerEmail?: string; parentBlogId?: string; parentBlogContent?: string; movieTargetId?: string; movieTitle?: string; deletionReason?: string }
 type Analytics = {
   totals: Record<string, number>
@@ -29,7 +28,6 @@ export default function AdminOperations({ section }: { section: Section }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const [users, setUsers] = useState<User[]>([])
-  const [blogs, setBlogs] = useState<Blog[]>([])
   const [reports, setReports] = useState<Report[]>([])
   const [reportMode, setReportMode] = useState('ALL')
   const [selectedReportIds, setSelectedReportIds] = useState<string[]>([])
@@ -46,14 +44,9 @@ export default function AdminOperations({ section }: { section: Section }) {
       if (section === 'users') {
         const response = await apiGet<{ data: User[] }>('/admin/users', { params: { q: search, status: status || undefined } })
         setUsers(response.data.data ?? [])
-      } else if (section === 'reports' && reportMode === 'MODERATION') {
-        const response = await apiGet<{ data: Blog[] }>('/admin/moderation', { params: { q: search } })
-        setBlogs(response.data.data ?? [])
-        setReports([])
       } else if (section === 'reports') {
         const response = await apiGet<{ data: Report[] }>('/admin/reports', { params: { q: search, status: status || undefined, type: reportMode === 'ALL' ? undefined : reportMode } })
         setReports(response.data.data ?? [])
-        setBlogs([])
       } else {
         const response = await apiGet<{ data: Analytics }>('/admin/analytics', { params: { from, to } })
         setAnalytics(response.data.data)
@@ -78,20 +71,6 @@ export default function AdminOperations({ section }: { section: Section }) {
       await load()
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not update user status')
-    }
-  }
-
-  const reviewBlog = async (blog: Blog, decision: 'APPROVE' | 'REJECT') => {
-    let reason: string | undefined
-    if (decision === 'REJECT') {
-      reason = window.prompt('Reason for rejection (required):')?.trim()
-      if (!reason || !window.confirm('Reject and hide this blog?')) return
-    }
-    try {
-      await axiosInstance.patch('/admin/moderation/' + blog.id, { decision, reason })
-      await load()
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Could not review blog')
     }
   }
 
@@ -135,7 +114,6 @@ export default function AdminOperations({ section }: { section: Section }) {
 
   const title = {
     users: 'Manage Users',
-    moderation: 'Reports',
     reports: 'Reports',
     analytics: 'Analytics Dashboard',
   }[section]
@@ -164,10 +142,9 @@ export default function AdminOperations({ section }: { section: Section }) {
               <option value='BLOG_REPORT'>Blog reports</option>
               <option value='MOVIE_COMMENT'>Comments on movies</option>
               <option value='BLOG_COMMENT'>Comments on blogs</option>
-              <option value='MODERATION'>Moderation queue</option>
             </select>
           )}
-          {(section === 'users' || (section === 'reports' && reportMode !== 'MODERATION')) && (
+          {(section === 'users' || section === 'reports') && (
             <select className='rounded-md border px-3' value={status} onChange={(event) => { setStatus(event.target.value); setSelectedReportIds([]) }}>
               <option value=''>All statuses</option>
               {section === 'users' ? (
@@ -210,24 +187,6 @@ export default function AdminOperations({ section }: { section: Section }) {
 
       {section === 'reports' && (
         <div className='space-y-4'>
-          {reportMode === 'MODERATION' && <div className='space-y-3'>
-              {blogs.map((blog) => (
-                <article className='space-y-3 rounded border p-4' key={blog.id}>
-                  <div className='flex justify-between gap-3'>
-                    <div><p className='font-semibold'>{blog.owner?.fullName ?? 'Unknown author'}</p><p className='text-xs text-muted-foreground'>{new Date(blog.dateCreated).toLocaleString()} · {blog.id}</p></div>
-                    <span>Review failed</span>
-                  </div>
-                  <p className='whitespace-pre-wrap'>{blog.content}</p>
-                  <p className='text-sm text-muted-foreground'>Tags: {blog.tags?.map((tag) => tag.name).join(', ') || 'None'}</p>
-                  <div className='flex gap-2'>
-                    <Button size='sm' onClick={() => void reviewBlog(blog, 'APPROVE')}>Approve</Button>
-                    <Button size='sm' variant='destructive' onClick={() => void reviewBlog(blog, 'REJECT')}>Reject and hide</Button>
-                  </div>
-                </article>
-              ))}
-          {!loading && blogs.length === 0 && <p className='rounded border p-8 text-center text-muted-foreground'>No blogs are awaiting manual review.</p>}
-          </div>}
-          {reportMode !== 'MODERATION' && <>
           <div className='flex flex-wrap items-center gap-3'>
             <label className='flex cursor-pointer items-center gap-2 text-sm'><input aria-label='Select all reports' type='checkbox' checked={reports.length > 0 && reports.every((report) => selectedReportIds.includes(report.id))} onChange={(event) => setSelectedReportIds(event.target.checked ? reports.map((report) => report.id) : [])} /><span>Select all {reports.length} visible reports</span></label>
             {selectedReportIds.length > 0 && <Button size='icon' variant='destructive' title={'Delete selected ' + selectedReportIds.length + ' reports'} aria-label={'Delete selected ' + selectedReportIds.length + ' reports'} onClick={() => void deleteSelectedReports()}><Trash2 /></Button>}
@@ -251,7 +210,6 @@ export default function AdminOperations({ section }: { section: Section }) {
           ))}
           {!loading && reports.length === 0 && <p className='rounded border p-8 text-center text-muted-foreground'>No reports found.</p>}
           </div>
-          </>}
         </div>
       )}
 

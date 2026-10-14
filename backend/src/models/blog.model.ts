@@ -1,8 +1,10 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, ManyToMany, JoinTable, OneToMany } from 'typeorm'
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, ManyToMany, JoinTable, OneToMany, JoinColumn } from 'typeorm'
 import { IsNotEmpty } from 'class-validator'
 import { RegisteredUser } from './registeredUser.model'
 import { Tag } from './tag.model'
 import { BlogMedia } from './blogMedia.model'
+
+export type BlogModerationStatus = 'PENDING' | 'APPROVED' | 'VIOLATED' | 'REVIEW_FAILED'
 
 @Entity('blogs')
 export class Blog {
@@ -23,7 +25,7 @@ export class Blog {
   status!: string
 
   @Column({ type: 'varchar', length: 24, default: 'PENDING' })
-  moderationStatus!: string
+  moderationStatus!: BlogModerationStatus
 
   @Column({ type: 'varchar', length: 64, nullable: true })
   moderationLabel?: string
@@ -36,6 +38,10 @@ export class Blog {
 
   @Column({ type: 'datetime', nullable: true })
   moderatedAt?: Date
+
+  @ManyToOne(() => RegisteredUser, { nullable: true })
+  @JoinColumn({ name: 'moderatedById' })
+  moderatedBy?: RegisteredUser
 
   @ManyToOne(() => RegisteredUser, { nullable: false })
   owner!: RegisteredUser
