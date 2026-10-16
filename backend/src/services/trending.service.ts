@@ -14,7 +14,7 @@ const STOP_WORDS = new Set(
 export class TrendingService {
   private readonly provider: EmbeddingProvider
   private readonly topicLabelProvider: TopicLabelProvider
-  private readonly windowDays = 7
+  private readonly windowDays = Number(process.env.TRENDING_WINDOW_DAYS ?? 14)
 
   constructor(private readonly dataSource: DataSource, provider?: EmbeddingProvider, topicLabelProvider?: TopicLabelProvider) {
     this.provider = provider ?? createEmbeddingProvider()
@@ -177,7 +177,7 @@ export class TrendingService {
   }
 
   private async loadCandidates(start: Date): Promise<BlogCandidate[]> {
-    const ids = (await this.dataSource.query(
+    let ids = (await this.dataSource.query(
       `SELECT id FROM blogs WHERE status = 'PUBLISHED' AND dateCreated >= ?
        UNION
        SELECT il.targetId AS id FROM interaction_logs il
@@ -189,6 +189,15 @@ export class TrendingService {
        WHERE c.type = 'BLOG' AND c.date >= ? AND b.status = 'PUBLISHED'`,
       [start, start, start],
     )) as { id: string }[]
+
+    if (ids.length < 10) {
+      const recent = (await this.dataSource.query(
+        `SELECT id FROM blogs WHERE status = 'PUBLISHED' ORDER BY dateCreated DESC LIMIT 30`,
+      )) as { id: string }[]
+      const set = new Set([...ids.map((item) => item.id), ...recent.map((item) => item.id)])
+      ids = [...set].map((id) => ({ id }))
+    }
+
     if (!ids.length) return []
     const candidates: BlogCandidate[] = []
     for (let offset = 0; offset < ids.length; offset += 200) {
@@ -198,7 +207,7 @@ export class TrendingService {
         `SELECT id, content, dateCreated FROM blogs WHERE id IN (${placeholders}) AND status = 'PUBLISHED'`,
         batch.map((item) => item.id),
       )) as BlogCandidate[]
-      candidates.push(...rows.filter((row) => row.content?.trim()))
+      candidates.push(...rows.filter((row) => row.content?.trim() && row.content.trim().length >= 3))
     }
     return candidates
   }
@@ -288,46 +297,49 @@ export class TrendingService {
   }
 }
 
-function clusterVectors(vectors: number[][]): number[][] {
-  if (vectors.length < 2) return []
-  const clusterCount = Math.min(12, Math.max(1, Math.floor(Math.sqrt(vectors.length / 2))))
-  const centroids: number[][] = [vectors[0]]
-  while (centroids.length < clusterCount) {
-    let farthestIndex = 0
-    let farthestSimilarity = Number.POSITIVE_INFINITY
-    for (let index = 0; index < vectors.length; index += 1) {
-      const nearest = Math.max(...centroids.map((centroid) => cosine(vectors[index], centroid)))
-      if (nearest < farthestSimilarity) {
-        farthestSimilarity = nearest
-        farthestIndex = index
+function clusterVectors(vectors: number[][], maxClusters = 5, minSimilarity = 0.58): number[][] {
+  const n = vectors.length
+  if (n === 0) return []
+  if (n === 1) return [[0]]
+
+  // Agglomerative Hierarchical Clustering with Average Linkage
+  let clusters: number[][] = Array.from({ length: n }, (_, i) => [i])
+
+  while (clusters.length > 1) {
+    let bestSimilarity = Number.NEGATIVE_INFINITY
+    let bestI = -1
+    let bestJ = -1
+
+    for (let i = 0; i < clusters.length; i++) {
+      for (let j = i + 1; j < clusters.length; j++) {
+        let sumSim = 0
+        let count = 0
+        for (const idxA of clusters[i]) {
+          for (const idxB of clusters[j]) {
+            sumSim += cosine(vectors[idxA], vectors[idxB])
+            count++
+          }
+        }
+        const avgSim = sumSim / count
+        if (avgSim > bestSimilarity) {
+          bestSimilarity = avgSim
+          bestI = i
+          bestJ = j
+        }
       }
     }
-    centroids.push(vectors[farthestIndex])
+
+    // Stop merging if best similarity between remaining clusters is below threshold
+    if (bestSimilarity < minSimilarity) break
+
+    // Merge cluster bestJ into bestI
+    clusters[bestI] = [...clusters[bestI], ...clusters[bestJ]]
+    clusters.splice(bestJ, 1)
   }
 
-  let assignments = new Array<number>(vectors.length).fill(-1)
-  for (let iteration = 0; iteration < 12; iteration += 1) {
-    const next = vectors.map((vector) => {
-      let best = 0
-      let bestSimilarity = Number.NEGATIVE_INFINITY
-      centroids.forEach((centroid, index) => {
-        const similarity = cosine(vector, centroid)
-        if (similarity > bestSimilarity) {
-          bestSimilarity = similarity
-          best = index
-        }
-      })
-      return best
-    })
-    const groups = centroids.map(() => [] as number[])
-    next.forEach((cluster, index) => groups[cluster].push(index))
-    groups.forEach((indexes, cluster) => {
-      if (indexes.length) centroids[cluster] = normalize(meanVector(indexes.map((index) => vectors[index])))
-    })
-    if (next.every((assignment, index) => assignment === assignments[index])) break
-    assignments = next
-  }
-  return centroids.map((_, cluster) => assignments.flatMap((assigned, index) => (assigned === cluster ? [index] : []))).filter((indexes) => indexes.length >= 2)
+  return clusters
+    .filter((indexes) => indexes.length >= 1)
+    .sort((a, b) => b.length - a.length)
 }
 
 function makeCluster(
@@ -337,7 +349,8 @@ function makeCluster(
   engagement: ReturnType<TrendingService['scoreBlogEngagement']>,
 ): TopicCluster | null {
   const centroid = normalize(meanVector(indexes.map((index) => vectors[index])))
-  const coherence = indexes.reduce((sum, index) => sum + cosine(vectors[index], centroid), 0) / indexes.length
+  const coherence =
+    indexes.length === 1 ? 1 : indexes.reduce((sum, index) => sum + cosine(vectors[index], centroid), 0) / indexes.length
   if (coherence < Number(process.env.TRENDING_MIN_COHERENCE ?? 0.45)) return null
 
   const docs = candidates.map((candidate) => tokenize(candidate.content))
@@ -352,7 +365,11 @@ function makeCluster(
     .filter(([term]) => term.length > 2 && !STOP_WORDS.has(term))
     .map(([term, frequency]) => ({ term, score: frequency * Math.log((docs.length + 1) / ((documentFrequency.get(term) ?? 0) + 1)) }))
     .sort((a, b) => b.score - a.score)
-  if (!terms.length) return null
+  if (!terms.length) {
+    const fallbackTokens = topicTokens.filter((token) => token.length > 2 && !STOP_WORDS.has(token))
+    if (!fallbackTokens.length) return null
+    terms.push({ term: fallbackTokens[0], score: 1 })
+  }
   const phrase = terms.find((term) => term.term.includes(' ') && term.score >= (terms[0]?.score ?? 0) * 0.8) ?? terms[0]
   const label = phrase.term.charAt(0).toLocaleUpperCase() + phrase.term.slice(1)
   const keywords = terms.slice(0, 8).map((term) => term.term)

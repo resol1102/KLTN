@@ -21,7 +21,7 @@ export class GeminiTopicLabelProvider implements TopicLabelProvider {
 
   constructor(env: NodeJS.ProcessEnv = process.env) {
     this.apiKey = env.GEMINI_API_KEY ?? ''
-    this.model = env.GEMINI_TOPIC_LABEL_MODEL ?? 'gemini-3.8-flash'
+    this.model = env.GEMINI_TOPIC_LABEL_MODEL ?? 'gemini-2.5-flash'
     this.baseUrl = (env.GEMINI_API_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '')
   }
 
