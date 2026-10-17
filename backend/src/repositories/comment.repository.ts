@@ -22,8 +22,19 @@ export class CommentRepository {
       .createQueryBuilder('comment')
       .leftJoinAndSelect('comment.user', 'user')
       .leftJoinAndSelect('comment.movie', 'movie')
+      .leftJoinAndSelect('comment.parentComment', 'parentComment')
       .where('comment.id = :id', { id: saved.getId() })
-      .select(['comment.id', 'comment.content', 'comment.date', 'user.id', 'user.fullName', 'movie.id', 'movie.title'])
+      .select([
+        'comment.id',
+        'comment.content',
+        'comment.date',
+        'comment.status',
+        'user.id',
+        'user.fullName',
+        'movie.id',
+        'movie.title',
+        'parentComment.id',
+      ])
       .getOne()
   }
 
@@ -35,7 +46,7 @@ export class CommentRepository {
   async findCommentById(id: string): Promise<Comment | null> {
     return this.commentRepo.findOne({
       where: { id } as FindOptionsWhere<Comment>,
-      relations: ['user'],
+      relations: ['user', 'parentComment'],
     })
   }
 
@@ -43,7 +54,7 @@ export class CommentRepository {
   async findMovieCommentById(id: string): Promise<MovieComment | null> {
     return this.movieCommentRepo.findOne({
       where: { id } as FindOptionsWhere<MovieComment>,
-      relations: ['user', 'movie', 'parentComment'],
+      relations: ['user', 'movie', 'parentComment', 'parentComment.parentComment'],
     })
   }
 
@@ -51,7 +62,7 @@ export class CommentRepository {
   async findBlogCommentById(id: string): Promise<BlogComment | null> {
     return this.blogCommentRepo.findOne({
       where: { id } as FindOptionsWhere<BlogComment>,
-      relations: ['user', 'blog', 'parentComment'],
+      relations: ['user', 'blog', 'parentComment', 'parentComment.parentComment'],
     })
   }
 
@@ -60,8 +71,10 @@ export class CommentRepository {
     return this.blogCommentRepo.find({
       where: { blog: { id: blogId } },
       relations: ['user', 'parentComment', 'blog'],
+      order: { date: 'ASC' },
     })
   }
+
   async deleteComment(commentId: string): Promise<void> {
     try {
       await this.commentRepo.delete(commentId)
@@ -69,19 +82,13 @@ export class CommentRepository {
       throw new Error((error as Error).message)
     }
   }
-  //Load Movie Comments by Movie ID
+
+  // Load Movie Comments by Movie ID
   async findCommentsByMovieId(movieId: string): Promise<MovieComment[]> {
     return this.movieCommentRepo.find({
-      select: {
-        id: true,
-        content: true,
-        date: true,
-        parentComment: true,
-        user: { id: true, fullName: true, role: false },
-        movie: { id: true, title: true },
-      } as FindOptionsWhere<Comment>,
-      where: { movie: { id: movieId } as FindOptionsWhere<MovieComment> },
+      where: { movie: { id: movieId } } as FindOptionsWhere<MovieComment>,
       relations: ['user', 'parentComment', 'movie'],
+      order: { date: 'ASC' },
     })
   }
 }

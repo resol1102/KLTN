@@ -13,4 +13,8 @@ export class BlogComment extends Comment {
     super(user, content, date, parentComment) // Gọi constructor của Comment
     this.blog = blog
   }
+
+  getBlog(): Blog {
+    return this.blog
+  }
 }

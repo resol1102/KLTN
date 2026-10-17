@@ -7,10 +7,10 @@ import { cn } from '@/lib/utils'
 const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => {
     const [showPassword, setShowPassword] = React.useState(false)
-    const disabled = props.value === '' || props.value === undefined || props.disabled
+    const disabled = props.disabled
 
     return (
-      <div className='relative'>
+      <div className='relative w-full'>
         <Input
           type={showPassword ? 'text' : 'password'}
           className={cn('hide-password-toggle pr-10', className)}
@@ -21,11 +21,11 @@ const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttribut
           type='button'
           variant='ghost'
           size='sm'
-          className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent'
+          className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-gray-400 hover:text-white cursor-pointer focus:outline-none'
           onClick={() => setShowPassword((prev) => !prev)}
           disabled={disabled}
         >
-          {showPassword && !disabled ? (
+          {showPassword ? (
             <EyeIcon className='h-4 w-4' aria-hidden='true' />
           ) : (
             <EyeOffIcon className='h-4 w-4' aria-hidden='true' />

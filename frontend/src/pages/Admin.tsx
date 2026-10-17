@@ -1,5 +1,6 @@
 import AppSidebar from '@/components/AppSidebar'
 import { SidebarProvider } from '@/components/ui/sidebar'
+import AdminChatbot from '@/components/admin/AdminChatbot'
 
 const Admin = () => {
   return (
@@ -7,6 +8,7 @@ const Admin = () => {
       <SidebarProvider>
         <AppSidebar />
       </SidebarProvider>
+      <AdminChatbot />
     </div>
   )
 }

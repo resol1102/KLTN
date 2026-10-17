@@ -1,7 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, ManyToMany, JoinTable } from 'typeorm'
+import { AfterLoad, Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'typeorm'
 import { RegisteredUser } from './registeredUser.model'
 import { Movie } from './movie.model'
-import { boolean, number } from 'joi'
+import { WatchlistItem } from './watchlistItem.model'
 
 @Entity('watchlists')
 export class Watchlist {
@@ -20,16 +20,34 @@ export class Watchlist {
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
   private owner!: RegisteredUser
 
-  @ManyToMany(() => Movie, { cascade: true })
-  @JoinTable({
-    name: 'watchlists_movies',
-    joinColumn: { name: 'watchlistId', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'movieId', referencedColumnName: 'id' },
+  @OneToMany(() => WatchlistItem, (item) => item.watchlist, {
+    cascade: true,
+    eager: true,
   })
-  private movies!: Movie[]
+  items!: WatchlistItem[]
 
-  constructor(owner: RegisteredUser) {
-    this.owner = owner
+  movies: Movie[] = []
+
+  constructor(owner?: RegisteredUser) {
+    if (owner) this.owner = owner
+  }
+
+  @AfterLoad()
+  public hydrateMovies(): void {
+    if (this.items && Array.isArray(this.items)) {
+      this.movies = this.items.map((item) => item.movie).filter(Boolean)
+    }
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      title: this.title,
+      description: this.description,
+      isPublic: this.isPublic,
+      owner: this.owner,
+      movies: this.movies?.length ? this.movies : (this.items ?? []).map((item) => item.movie).filter(Boolean),
+    }
   }
 
   // ===== GETTER =====
@@ -37,6 +55,14 @@ export class Watchlist {
 
   public getOwner(): RegisteredUser {
     return this.owner
+  }
+
+  public getId(): string {
+    return this.id
+  }
+
+  public getMovies(): Movie[] {
+    return this.movies
   }
 
   public isPrivate(): boolean {
@@ -72,22 +98,24 @@ export class Watchlist {
 
   // Return true if succesfully delete
   public removeMovie(movieId: string): boolean {
-    const initialLength = this.movies.length
-
-    this.movies = this.movies.filter((movie) => movie.getId() !== movieId)
-
-    return this.movies.length < initialLength
+    const items = this.items ?? []
+    const initialLength = items.length
+    this.items = items.filter((item) => item.movieId !== movieId)
+    this.movies = this.items.map((item) => item.movie)
+    return this.items.length < initialLength
   }
 
   // Return true if succesfully add
   public addMovie(newMovie: Movie): boolean {
-    const isExist = this.movies.some((movie) => movie.getId() === newMovie.getId())
+    const items = this.items ?? []
+    const isExist = items.some((item) => item.movieId === newMovie.getId())
 
     if (isExist) {
       return false
     }
 
-    this.movies.push(newMovie)
+    this.items = [...items, new WatchlistItem(this, newMovie)]
+    this.movies = this.items.map((item) => item.movie)
     return true
   }
 }

@@ -25,8 +25,8 @@ export class RegisteredUser {
   @Column({ type: 'timestamp', nullable: true })
   protected refreshTokenExpiresAt?: Date
 
-  @Column({ type: 'varchar', default: 'REGISTERED_USER' })
-  protected role: string = 'REGISTERED_USER' //default value is REGISTERED_USER
+  @Column({ type: 'varchar', default: 'USER' })
+  protected role: string = 'USER'
 
   @Column({ type: 'varchar', length: 32, default: 'ACTIVE' })
   protected status: string = 'ACTIVE'
@@ -127,6 +127,56 @@ export class RegisteredUser {
 
   public setDob(dob: Date): this {
     this.dateOfBirth = dob
+    return this
+  }
+
+  public getPhoneNumber(): string | undefined {
+    return this.phoneNumber
+  }
+
+  public setPhoneNumber(phoneNumber?: string): this {
+    this.phoneNumber = phoneNumber
+    return this
+  }
+
+  public getAvatar(): string | undefined {
+    return this.avatar
+  }
+
+  public setAvatar(avatar?: string): this {
+    this.avatar = avatar
+    return this
+  }
+
+  public isTwoFactorEnabled(): boolean {
+    return this.twoFactorEnabled
+  }
+
+  public setTwoFactorEnabled(enabled: boolean): this {
+    this.twoFactorEnabled = enabled
+    return this
+  }
+
+  public getFailedLoginCount(): number {
+    return this.failedLoginCount
+  }
+
+  public setFailedLoginCount(count: number): this {
+    this.failedLoginCount = count
+    return this
+  }
+
+  public getLockedUntil(): Date | undefined {
+    return this.lockedUntil
+  }
+
+  public setLockedUntil(lockedUntil?: Date): this {
+    this.lockedUntil = lockedUntil
+    return this
+  }
+
+  public setStatus(status: string): this {
+    this.status = status
     return this
   }
 }

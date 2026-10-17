@@ -133,11 +133,13 @@ export default function AppSidebar() {
             <DropdownMenuContent align='end'>
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <User className='mr-2 h-4 w-4' />
-                <span>Profile</span>
+              <DropdownMenuItem asChild className='cursor-pointer'>
+                <Link to='/profile' className='flex items-center w-full'>
+                  <User className='mr-2 h-4 w-4' />
+                  <span>Profile</span>
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSelected('settings')} className='cursor-pointer'>
                 <Settings className='mr-2 h-4 w-4' />
                 <span>Settings</span>
               </DropdownMenuItem>

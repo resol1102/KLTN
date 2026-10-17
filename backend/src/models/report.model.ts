@@ -31,8 +31,24 @@ export abstract class Report {
   @Column({ type: 'text', nullable: true })
   protected deletionReason?: string
 
-  @Column({ type: 'datetime', nullable: true })
-  protected handledAt?: Date
+  @Column({ name: 'handledDate', type: 'datetime', nullable: true })
+  protected handledDate?: Date
+
+  public get handledAt(): Date | undefined {
+    return this.handledDate
+  }
+
+  public set handledAt(date: Date | undefined) {
+    this.handledDate = date
+  }
+
+  public getHandledDate(): Date | undefined {
+    return this.handledDate
+  }
+
+  public setHandledDate(date: Date | undefined) {
+    this.handledDate = date
+  }
 
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
   protected reporter!: RegisteredUser

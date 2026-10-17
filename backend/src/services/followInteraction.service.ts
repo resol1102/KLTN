@@ -1,4 +1,3 @@
-import { FollowInteraction } from '~/models/followInteraction.model'
 import { RegisteredUser } from '~/models/registeredUser.model'
 import { FollowInteractionRepository } from '~/repositories/followInteraction.repository'
 import { RegisteredUserRepository } from '~/repositories/registeredUser.repository'
@@ -13,13 +12,7 @@ export class FollowInteractionService {
 
   public async getUserFollowInteraction(userId: string) {
     try {
-      const followInteraction = await this.followInteractionRepository.findByUserId(userId)
-
-      if (!followInteraction) {
-        return { followers: [], following: [] }
-      }
-
-      return followInteraction
+      return await this.followInteractionRepository.findByUserId(userId)
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -27,13 +20,8 @@ export class FollowInteractionService {
 
   public async getUserFollowers(userId: string): Promise<RegisteredUser[]> {
     try {
-      const followInteraction = await this.followInteractionRepository.findByUserId(userId)
-
-      if (!followInteraction) {
-        return []
-      }
-
-      return followInteraction.getFollowers()
+      const { followers } = await this.followInteractionRepository.findByUserId(userId)
+      return followers
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -41,13 +29,8 @@ export class FollowInteractionService {
 
   public async getUserFollowings(userId: string): Promise<RegisteredUser[]> {
     try {
-      const followInteraction = await this.followInteractionRepository.findByUserId(userId)
-
-      if (!followInteraction) {
-        return []
-      }
-
-      return followInteraction.getFollowings()
+      const { following } = await this.followInteractionRepository.findByUserId(userId)
+      return following
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -70,26 +53,10 @@ export class FollowInteractionService {
         throw new Error('Users cannot follow themselves')
       }
 
-      let followerInteraction = await this.followInteractionRepository.findByUserId(followerId)
-      let targetUserInteraction = await this.followInteractionRepository.findByUserId(targetUserId)
-
-      if (!followerInteraction) {
-        followerInteraction = new FollowInteraction(follower)
-        await this.followInteractionRepository.addFollowInteraction(followerInteraction)
-      }
-
-      if (!targetUserInteraction) {
-        targetUserInteraction = new FollowInteraction(targetUser)
-        await this.followInteractionRepository.addFollowInteraction(targetUserInteraction)
-      }
-
-      const isAlreadyFollowing = targetUserInteraction.getFollowers().some((user) => user.getId() === followerId)
-      if (isAlreadyFollowing) {
+      if (await this.followInteractionRepository.isFollowing(followerId, targetUserId)) {
         throw new Error('Already following this user')
       }
-
-      await this.followInteractionRepository.addFollower(targetUserInteraction.getId(), follower)
-      await this.followInteractionRepository.addFollowing(followerInteraction.getId(), targetUser)
+      await this.followInteractionRepository.addFollow(follower, targetUser)
 
       // Notify observers about the follow event
       await this.notificationEventManager.notify({
@@ -120,20 +87,10 @@ export class FollowInteractionService {
         throw new Error('Target user not found')
       }
 
-      const followerInteraction = await this.followInteractionRepository.findByUserId(followerId)
-      const targetUserInteraction = await this.followInteractionRepository.findByUserId(targetUserId)
-
-      if (!followerInteraction || !targetUserInteraction) {
-        throw new Error('Follow interaction not found')
-      }
-
-      const isFollowing = targetUserInteraction.getFollowers().some((user) => user.getId() === followerId)
-      if (!isFollowing) {
+      const removed = await this.followInteractionRepository.removeFollow(followerId, targetUserId)
+      if (!removed) {
         throw new Error('Not following this user')
       }
-
-      await this.followInteractionRepository.removeFollower(targetUserInteraction.getId(), followerId)
-      await this.followInteractionRepository.removeFollowing(followerInteraction.getId(), targetUserId)
 
       return
     } catch (error) {

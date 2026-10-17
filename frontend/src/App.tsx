@@ -51,6 +51,14 @@ function App() {
           />
           <Route path='/blog' element={<Blogs />} />
           <Route
+            path='/profile'
+            element={
+              <PrivateRoute>
+                <Profile />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path='/profile/'
             element={
               <PrivateRoute>

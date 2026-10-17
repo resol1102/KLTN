@@ -1,27 +1,26 @@
 import { DataSource, FindOptionsWhere, Repository } from 'typeorm'
 import { Watchlist } from '~/models/watchlist.model'
+import { WatchlistItem } from '~/models/watchlistItem.model'
 
 export class WatchlistRepository {
   private repository: Repository<Watchlist>
+  private itemRepository: Repository<WatchlistItem>
 
   constructor(dataSource: DataSource) {
     this.repository = dataSource.getRepository(Watchlist)
+    this.itemRepository = dataSource.getRepository(WatchlistItem)
   }
 
   async findById(watchlistId: string): Promise<Watchlist | null> {
     try {
-      return await this.repository.findOne({
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          isPublic: true,
-          owner: { id: true, email: true, fullName: true, dateOfBirth: true, role: false },
-          movies: true,
-        } as FindOptionsWhere<Watchlist>,
+      const watchlist = await this.repository.findOne({
         where: { id: watchlistId } as FindOptionsWhere<Watchlist>,
-        relations: ['movies', 'movies.genres', 'owner'],
+        relations: ['items', 'items.movie', 'items.movie.genres', 'owner'],
       })
+      if (watchlist) {
+        watchlist.hydrateMovies()
+      }
+      return watchlist
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -29,20 +28,16 @@ export class WatchlistRepository {
 
   async findByUserId(userId: string, offset: number, amount: number): Promise<Watchlist[]> {
     try {
-      return this.repository.find({
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          isPublic: true,
-          owner: { id: true, email: true, fullName: true, dateOfBirth: true, role: false },
-          movies: true,
-        } as FindOptionsWhere<Watchlist>,
+      const watchlists = await this.repository.find({
         where: { owner: { id: userId } } as FindOptionsWhere<Watchlist>,
         skip: offset,
         take: amount,
-        relations: ['movies', 'movies.genres', 'owner'],
+        relations: ['items', 'items.movie', 'items.movie.genres', 'owner'],
       })
+      for (const w of watchlists) {
+        w.hydrateMovies()
+      }
+      return watchlists
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -68,6 +63,14 @@ export class WatchlistRepository {
   async update(watchlist: Watchlist): Promise<Watchlist> {
     try {
       return await this.repository.save(watchlist)
+    } catch (error) {
+      throw new Error((error as Error).message)
+    }
+  }
+
+  async removeMovie(watchlistId: string, movieId: string): Promise<void> {
+    try {
+      await this.itemRepository.delete({ watchlistId, movieId } as FindOptionsWhere<WatchlistItem>)
     } catch (error) {
       throw new Error((error as Error).message)
     }

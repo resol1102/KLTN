@@ -10,12 +10,12 @@ const transporter = nodemailer.createTransport({
   },
 } as nodemailer.TransportOptions)
 
-export async function sendOtpEmail(to: string, otp: string) {
+export async function sendOtpEmail(to: string, otp: string, validMinutes: number = 5) {
   const mailOptions = {
-    from: process.env.GMAIL_USER,
+    from: process.env.Email_User || process.env.GMAIL_USER,
     to,
     subject: 'Your OTP Code',
-    html: `<p>Your OTP code is <b>${otp}</b>. It will expire in 10 minutes.</p>`,
+    html: `<p>Your OTP code is <b>${otp}</b>. It will expire in ${validMinutes} minute(s).</p>`,
   }
 
   await transporter.sendMail(mailOptions)

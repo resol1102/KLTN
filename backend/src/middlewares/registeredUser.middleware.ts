@@ -11,10 +11,18 @@ const baseUserSchema = {
     'string.empty': 'Email is required and cannot be empty',
     'string.min': 'Email is required',
   }),
-  password: Joi.string().trim().min(1).required().messages({
-    'string.empty': 'Password is required and cannot be empty',
-    'string.min': 'Password is required',
-  }),
+  password: Joi.string()
+    .trim()
+    .min(8)
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/)
+    .required()
+    .messages({
+      'string.empty': 'Password is required and cannot be empty',
+      'string.min': 'Password must be at least 8 characters long',
+      'string.pattern.base':
+        'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character',
+      'any.required': 'Password is required',
+    }),
   repassword: Joi.string().trim().min(1).required().valid(Joi.ref('password')).messages({
     'any.only': 'Repassword must match Password',
     'string.min': 'Repassword is required and cannot be empty',
@@ -30,14 +38,17 @@ const baseUserSchema = {
 }
 
 //Strategy validation for CREATING
+// Strategy validation for LOGIN
 class LoginUserValidationStrategy implements ValidationStrategy {
   private schema = Joi.object({
     email: baseUserSchema.email.required().messages({
       'any.required': 'Email is required',
     }),
-    password: baseUserSchema.password.required().messages({
+    password: Joi.string().trim().min(1).required().messages({
+      'string.empty': 'Password is required and cannot be empty',
       'any.required': 'Password is required',
     }),
+    twoFactorCode: Joi.string().trim().optional(),
   })
   validate(req: Request, res: Response, next: NextFunction): void {
     const { error } = this.schema.validate(req.body, { abortEarly: false })
@@ -50,14 +61,14 @@ class LoginUserValidationStrategy implements ValidationStrategy {
   }
 }
 
-//Strategy validation for CREATING
+// Strategy validation for REGISTER
 class RegisterUserValidationStrategy implements ValidationStrategy {
   private schema = Joi.object({
     ...baseUserSchema,
     email: baseUserSchema.email.required().messages({
       'any.required': 'Email is required',
     }),
-    password: baseUserSchema.email.required().messages({
+    password: baseUserSchema.password.required().messages({
       'any.required': 'Password is required',
     }),
     repassword: baseUserSchema.repassword.required().valid(Joi.ref('password')).messages({
@@ -70,8 +81,8 @@ class RegisterUserValidationStrategy implements ValidationStrategy {
       'any.required': 'Fullname is required',
     }),
     dateOfBirth: baseUserSchema.dateOfBirth.isoDate().required().messages({
-      'string.isoDate': 'Date of Birth  must be a valid date (ISO format)',
-      'any.required': 'Release year is required',
+      'string.isoDate': 'Date of Birth must be a valid date (ISO format)',
+      'any.required': 'Date of Birth is required',
     }),
   })
   validate(req: Request, res: Response, next: NextFunction): void {
@@ -118,10 +129,17 @@ class ChangePasswordValidationStrategy implements ValidationStrategy {
       'string.empty': 'Old password is required',
       'any.required': 'Old password is required',
     }),
-    newPassword: Joi.string().trim().min(8).required().messages({
-      'string.min': 'New password must be at least 8 characters',
-      'any.required': 'New password is required',
-    }),
+    newPassword: Joi.string()
+      .trim()
+      .min(8)
+      .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/)
+      .required()
+      .messages({
+        'string.min': 'New password must be at least 8 characters',
+        'string.pattern.base':
+          'New password must contain at least one uppercase letter, one lowercase letter, one number, and one special character',
+        'any.required': 'New password is required',
+      }),
     repassword: Joi.string().trim().required().valid(Joi.ref('newPassword')).messages({
       'any.only': 'Passwords do not match',
       'any.required': 'Repassword is required',

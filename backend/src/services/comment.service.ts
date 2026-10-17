@@ -29,21 +29,34 @@ export class CommentService {
     content: string
     parentCommentId: string | null
   }): Promise<MovieComment> {
+    if (!content || !content.trim()) {
+      throw new Error('Comment content cannot be empty')
+    }
+
     const user = await this.userRepository.findOne(userId)
     if (!user) throw new Error('User not found')
 
     const movie = await this.movieRepository.findOneById(movieId)
     if (!movie) throw new Error('Movie not found')
 
-    let parentComment = undefined
+    let parentComment: Comment | undefined = undefined
     if (parentCommentId) {
-      parentComment = await this.commentRepository.findCommentById(parentCommentId)
-      if (!parentComment) {
+      const parent = await this.commentRepository.findMovieCommentById(parentCommentId)
+      if (!parent) {
         throw new Error('Parent comment not found')
       }
+      if (parent.getStatus() === 'DELETED' || parent.getStatus() === 'HIDDEN') {
+        throw new Error('Cannot reply to a deleted or hidden comment')
+      }
+      const parentMovieId = parent.getMovie()?.getId?.() || (parent.getMovie() as any)?.id
+      if (parentMovieId && parentMovieId !== movieId) {
+        throw new Error('Parent comment belongs to a different movie')
+      }
+      // Strictly 1-level deep reply nesting: if parent has a parentComment, attach to the top-level parentComment
+      parentComment = parent.getParentComment() ? parent.getParentComment() : parent
     }
 
-    const movieComment = new MovieComment(user, content, new Date(), movie, parentComment)
+    const movieComment = new MovieComment(user, content.trim(), new Date(), movie, parentComment)
     const savedComment = await this.commentRepository.saveMovieComment(movieComment)
     await this.interactionLogService?.recordSafely({
       action: 'COMMENT',
@@ -64,21 +77,37 @@ export class CommentService {
   }
 
   async commentOnBlog(userId: string, blogId: string, content: string, parentCommentId?: string): Promise<BlogComment> {
+    if (!content || !content.trim()) {
+      throw new Error('Comment content cannot be empty')
+    }
+
     const user = await this.userRepository.findOne(userId)
     if (!user) throw new Error('User not found')
 
     const blog = await this.blogRepository.findBlogById(blogId)
     if (!blog) throw new Error('Blog not found')
-
-    let parentComment = undefined
-    if (parentCommentId) {
-      parentComment = await this.commentRepository.findCommentById(parentCommentId)
-      if (!parentComment) {
-        throw new Error('Parent comment not found')
-      }
+    if (blog.status === 'DELETED') {
+      throw new Error('Cannot comment on a deleted blog')
     }
 
-    const blogComment = new BlogComment(user, content, new Date(), blog, parentComment)
+    let parentComment: Comment | undefined = undefined
+    if (parentCommentId) {
+      const parent = await this.commentRepository.findBlogCommentById(parentCommentId)
+      if (!parent) {
+        throw new Error('Parent comment not found')
+      }
+      if (parent.getStatus() === 'DELETED' || parent.getStatus() === 'HIDDEN') {
+        throw new Error('Cannot reply to a deleted or hidden comment')
+      }
+      const parentBlogId = (parent as any).blog?.getId?.() || (parent as any).blog?.id
+      if (parentBlogId && parentBlogId !== blogId) {
+        throw new Error('Parent comment belongs to a different blog')
+      }
+      // Strictly 1-level deep reply nesting: if parent has a parentComment, attach to the top-level parentComment
+      parentComment = parent.getParentComment() ? parent.getParentComment() : parent
+    }
+
+    const blogComment = new BlogComment(user, content.trim(), new Date(), blog, parentComment)
     const savedComment = await this.commentRepository.saveBlogComment(blogComment)
     await this.interactionLogService?.recordSafely({
       action: 'COMMENT',
@@ -121,10 +150,7 @@ export class CommentService {
     if (!movie) {
       throw new Error('Movie not found')
     }
-    const listMovieComments = this.commentRepository.findCommentsByMovieId(movieId)
-    if (!listMovieComments || Array(listMovieComments).length === 0) {
-      throw new Error('Movie comments not found')
-    }
-    return listMovieComments
+    const listMovieComments = await this.commentRepository.findCommentsByMovieId(movieId)
+    return listMovieComments || []
   }
 }

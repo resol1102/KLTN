@@ -146,6 +146,7 @@ export class WatchlistService {
       const isDeleted = watchlist.removeMovie(movieId)
 
       if (isDeleted) {
+        await this.watchlistRepository.removeMovie(watchlistId, movieId)
         return await this.watchlistRepository.update(watchlist)
       }
 

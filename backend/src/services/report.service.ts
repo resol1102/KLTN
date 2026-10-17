@@ -65,13 +65,20 @@ export class ReportService {
     }
   }
   async reportBlog(reporterId: string, blogId: string, reason: ReportReason): Promise<BlogReport> {
+    if (!reason || !String(reason).trim()) {
+      throw new Error('Report reason is required')
+    }
+
     // Find the reporter
     const reporter = await this.userRepository.findOne(reporterId)
     if (!reporter) throw new Error('Reporter not found')
 
     // Find the blog
-    const blog = await this.blogRepository.findById(blogId, reporterId)
+    const blog = await this.blogRepository.findBlogById(blogId)
     if (!blog) throw new Error('Blog not found')
+    if (blog.status === 'DELETED') {
+      throw new Error('Cannot report a deleted blog')
+    }
 
     // Create the report using direct constructor parameters
     const report = new BlogReport(reporter, reason, blog)
@@ -81,6 +88,10 @@ export class ReportService {
   }
 
   async reportComment(reporterId: string, commentId: string, reason: ReportReason): Promise<CommentReport> {
+    if (!reason || !String(reason).trim()) {
+      throw new Error('Report reason is required')
+    }
+
     // Find the reporter
     const reporter = await this.userRepository.findOne(reporterId)
     if (!reporter) throw new Error('Reporter not found')
@@ -88,6 +99,9 @@ export class ReportService {
     // Find the comment (generic Comment type)
     const comment = await this.commentRepository.findCommentById(commentId)
     if (!comment) throw new Error('Comment not found')
+    if (comment.getStatus() === 'DELETED' || comment.getStatus() === 'HIDDEN') {
+      throw new Error('Cannot report a deleted or hidden comment')
+    }
 
     const report = new CommentReport(reporter, reason, comment)
 

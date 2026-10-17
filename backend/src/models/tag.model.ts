@@ -12,5 +12,13 @@ export class Tag {
   usageCount: number = 0
 
   @Column({ type: 'datetime', nullable: true })
-  lastUsedAt?: Date
+  lastUsedDate?: Date
+
+  public get lastUsedAt(): Date | undefined {
+    return this.lastUsedDate
+  }
+
+  public set lastUsedAt(val: Date | undefined) {
+    this.lastUsedDate = val
+  }
 }

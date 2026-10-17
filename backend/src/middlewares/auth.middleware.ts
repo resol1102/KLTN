@@ -48,19 +48,19 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
     // Access token không còn hoặc đã hết hạn, thử cấp lại bằng refresh token
     if (refreshToken) {
-      const newAccessToken = await authService.refreshAccessToken(refreshToken)
-
-      if (newAccessToken == '') {
-        res.clearCookie('refreshToken', {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'strict',
-        })
-        res.status(403).json({ message: 'Can not  decode token' })
-        return
-      }
-
       try {
+        const newAccessToken = await authService.refreshAccessToken(refreshToken)
+
+        if (!newAccessToken) {
+          res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+          })
+          res.status(401).json({ message: 'Cannot decode token' })
+          return
+        }
+
         const user = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET) as JwtPayload & { id: string }
         const account = await registeredUserRepository.findOne(user.id)
         if (!account || account.getStatus() !== 'ACTIVE') {
@@ -73,20 +73,24 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
           return
         }
         res.locals.user = user
-        console.log(newAccessToken)
 
-        // Gửi token mới về client để lưu trữ (tuỳ frontend xử lý)
+        // Gửi token mới về client để lưu trữ
         res.setHeader('Access-Control-Expose-Headers', 'x-access-token')
         res.setHeader('x-access-token', newAccessToken)
 
         return next()
       } catch {
-        res.status(403).json({ message: 'Invalid token after refresh' })
+        res.clearCookie('refreshToken', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'strict',
+        })
+        res.status(401).json({ message: 'Invalid or expired refresh token' })
         return
       }
     }
 
-    res.status(403).json({ message: 'Authentication failed' })
+    res.status(401).json({ message: 'Authentication failed' })
   } catch (error) {
     console.error('Authentication error:', error)
     res.status(500).json({ message: 'Internal server error' })
@@ -131,26 +135,24 @@ export const optionalAuthenticateToken = async (req: Request, res: Response, nex
 
     // Access token hết hạn hoặc không có, thử refresh
     if (refreshToken) {
-      const newAccessToken = await authService.refreshAccessToken(refreshToken)
-
-      if (!newAccessToken) {
-        return next() // Không lấy được token mới → tiếp tục như guest
-      }
-
       try {
-        const decoded = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET) as JwtPayload
-        const user = await registeredUserRepository.findOne(decoded.id)
-        if (user && user.getStatus() === 'ACTIVE') {
-          res.locals.user = user
+        const newAccessToken = await authService.refreshAccessToken(refreshToken)
 
-          // Gửi token mới về cho client (nếu frontend cần lưu lại)
-          res.setHeader('Access-Control-Expose-Headers', 'x-access-token')
-          res.setHeader('x-access-token', newAccessToken)
+        if (newAccessToken) {
+          const decoded = jwt.verify(newAccessToken, ACCESS_TOKEN_SECRET) as JwtPayload
+          const user = await registeredUserRepository.findOne(decoded.id)
+          if (user && user.getStatus() === 'ACTIVE') {
+            res.locals.user = user
+
+            // Gửi token mới về cho client (nếu frontend cần lưu lại)
+            res.setHeader('Access-Control-Expose-Headers', 'x-access-token')
+            res.setHeader('x-access-token', newAccessToken)
+          }
         }
-        return next()
       } catch {
-        return next()
+        // Refresh token không hợp lệ hoặc hết hạn → tiếp tục như guest
       }
+      return next()
     }
 
     return next()

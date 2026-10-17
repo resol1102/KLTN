@@ -1,107 +1,54 @@
-import { DataSource, FindOptionsWhere, Repository } from 'typeorm'
-import { FollowInteraction } from '~/models/followInteraction.model'
+import { DataSource, Repository } from 'typeorm'
+import { Follow } from '~/models/follow.model'
 import { RegisteredUser } from '~/models/registeredUser.model'
 
 export class FollowInteractionRepository {
-  private repository: Repository<FollowInteraction>
+  private readonly repository: Repository<Follow>
 
   constructor(dataSource: DataSource) {
-    this.repository = dataSource.getRepository(FollowInteraction)
+    this.repository = dataSource.getRepository(Follow)
   }
 
-  public async findByUserId(userId: string): Promise<FollowInteraction | null> {
-    try {
-      return this.repository.findOne({
-        select: {
-          id: true,
-          followers: { id: true, email: true, fullName: true, dateOfBirth: true },
-          following: { id: true, email: true, fullName: true, dateOfBirth: true },
-        } as FindOptionsWhere<FollowInteraction>,
-        where: { user: { id: userId } } as FindOptionsWhere<FollowInteraction>,
-        relations: ['followers', 'following'],
-      })
-    } catch (error) {
-      throw new Error((error as Error).message)
-    }
+  async findByUserId(userId: string) {
+    const [followers, following] = await Promise.all([
+      this.repository
+        .createQueryBuilder('follow')
+        .innerJoinAndSelect('follow.follower', 'user')
+        .where('follow.followedId = :userId', { userId })
+        .getMany()
+        .then((rows) => rows.map((row) => row.follower)),
+      this.repository
+        .createQueryBuilder('follow')
+        .innerJoinAndSelect('follow.followed', 'user')
+        .where('follow.followerId = :userId', { userId })
+        .getMany()
+        .then((rows) => rows.map((row) => row.followed)),
+    ])
+    return { followers, following }
   }
 
-  public async addFollowInteraction(followInteraction: FollowInteraction): Promise<void> {
-    try {
-      await this.repository.save(followInteraction)
-    } catch (error) {
-      throw new Error(`Failed to add follow interaction for user: ${(error as Error).message}`)
-    }
+  async addFollow(follower: RegisteredUser, followed: RegisteredUser) {
+    const follow = new Follow(follower, followed)
+    await this.repository.save(follow)
   }
 
-  public async addFollower(followInteractionId: string, follower: RegisteredUser): Promise<void> {
-    try {
-      // Get the current follow interaction
-      const followInteraction = await this.repository.findOne({
-        where: { id: followInteractionId } as FindOptionsWhere<FollowInteraction>,
-        relations: ['followers'],
-      })
-
-      if (!followInteraction) {
-        throw new Error('Follow interaction not found')
-      }
-
-      // Add follower to the many-to-many relationship
-      await this.repository
-        .createQueryBuilder()
-        .relation(FollowInteraction, 'followers')
-        .of(followInteractionId)
-        .add(follower.getId())
-    } catch (error) {
-      throw new Error(`Failed to add follower: ${(error as Error).message}`)
-    }
+  async removeFollow(followerId: string, followedId: string) {
+    const result = await this.repository
+      .createQueryBuilder()
+      .delete()
+      .from(Follow)
+      .where('followerId = :followerId', { followerId })
+      .andWhere('followedId = :followedId', { followedId })
+      .execute()
+    return (result.affected ?? 0) > 0
   }
 
-  public async addFollowing(followInteractionId: string, following: RegisteredUser): Promise<void> {
-    try {
-      // Get the current follow interaction
-      const followInteraction = await this.repository.findOne({
-        where: { id: followInteractionId } as FindOptionsWhere<FollowInteraction>,
-        relations: ['following'],
-      })
-
-      if (!followInteraction) {
-        throw new Error('Follow interaction not found')
-      }
-
-      // Add following to the many-to-many relationship
-      await this.repository
-        .createQueryBuilder()
-        .relation(FollowInteraction, 'following')
-        .of(followInteractionId)
-        .add(following.getId())
-    } catch (error) {
-      throw new Error(`Failed to add following: ${(error as Error).message}`)
-    }
-  }
-
-  public async removeFollower(followInteractionId: string, followerId: string): Promise<void> {
-    try {
-      // Remove follower from the many-to-many relationship
-      await this.repository
-        .createQueryBuilder()
-        .relation(FollowInteraction, 'followers')
-        .of(followInteractionId)
-        .remove(followerId)
-    } catch (error) {
-      throw new Error(`Failed to remove follower: ${(error as Error).message}`)
-    }
-  }
-
-  public async removeFollowing(followInteractionId: string, followingId: string): Promise<void> {
-    try {
-      // Remove following from the many-to-many relationship
-      await this.repository
-        .createQueryBuilder()
-        .relation(FollowInteraction, 'following')
-        .of(followInteractionId)
-        .remove(followingId)
-    } catch (error) {
-      throw new Error(`Failed to remove following: ${(error as Error).message}`)
-    }
+  async isFollowing(followerId: string, followedId: string) {
+    const count = await this.repository
+      .createQueryBuilder('follow')
+      .where('follow.followerId = :followerId', { followerId })
+      .andWhere('follow.followedId = :followedId', { followedId })
+      .getCount()
+    return count > 0
   }
 }

@@ -53,22 +53,27 @@ class CreateBlogValidationStrategy implements ValidationStrategy {
 }
 
 // Strategy validation for UPDATING blog
-// class UpdateBlogValidationStrategy implements ValidationStrategy {
-//   private schema = Joi.object({
-//     ...baseBlogSchema,
-//     // All fields are optional for updating
-//   })
+class UpdateBlogValidationStrategy implements ValidationStrategy {
+  private schema = Joi.object({
+    ...baseBlogSchema,
+    content: baseBlogSchema.content.optional(),
+    tags: baseBlogSchema.tags.optional(),
+  })
+    .min(1)
+    .messages({
+      'object.min': 'At least one field (content, tags, or images) must be provided for update',
+    })
 
-//   validate(req: Request, res: Response, next: NextFunction): void {
-//     const { error } = this.schema.validate(req.body, { abortEarly: false })
-//     if (error) {
-//       const messages = error.details.map((detail) => detail.message)
-//       res.status(400).json({ status: 'failed', message: messages.join(', ') })
-//       return
-//     }
-//     next()
-//   }
-// }
+  validate(req: Request, res: Response, next: NextFunction): void {
+    const { error } = this.schema.validate(req.body, { abortEarly: false })
+    if (error) {
+      const messages = error.details.map((detail) => detail.message)
+      res.status(400).json({ status: 'failed', message: messages.join(', ') })
+      return
+    }
+    next()
+  }
+}
 
 export const blogValidationMiddleware = (strategy: ValidationStrategy) => {
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -78,4 +83,4 @@ export const blogValidationMiddleware = (strategy: ValidationStrategy) => {
 
 // Export middlewares
 export const createBlogMiddleware = blogValidationMiddleware(new CreateBlogValidationStrategy())
-// export const updateBlogMiddleware = blogValidationMiddleware(new UpdateBlogValidationStrategy())
+export const updateBlogMiddleware = blogValidationMiddleware(new UpdateBlogValidationStrategy())

@@ -157,12 +157,17 @@ export class ProfileController {
   async updateInfor(req: Request, res: Response): Promise<void> {
     try {
       const userId = req.params.id
-      const { fullName, dateOfBirth } = req.body
+      const { fullName, dateOfBirth, phoneNumber, avatar, twoFactorEnabled } = req.body
       const senderId = res.locals.user?.id
       const updatedUser = await this.registeredUserService.updateInfor(
         userId,
-        fullName,
-        new Date(dateOfBirth),
+        {
+          fullName,
+          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
+          phoneNumber,
+          avatar,
+          twoFactorEnabled,
+        },
         senderId,
       )
       res.status(200).json(updatedUser)

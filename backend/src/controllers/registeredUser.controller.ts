@@ -30,16 +30,16 @@ export class RegisteredUserController {
   async login(req: Request, res: Response): Promise<void> {
     try {
       const data = req.body
-      const { accessToken, refreshToken } = await this.authService.authenticate(data.email, data.password)
+      const result = await this.authService.authenticate(data.email, data.password)
 
-      res.cookie('refreshToken', refreshToken, {
+      res.cookie('refreshToken', result.refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production', // Chỉ dùng secure trong production
         sameSite: 'strict',
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
       })
-      console.log('Login Succeess')
-      res.status(200).json({ accessToken })
+      console.log('Login Success')
+      res.status(200).json({ accessToken: result.accessToken })
     } catch (error) {
       console.error('Error login user:', error)
       res.status(400).json({ message: (error as Error).message })

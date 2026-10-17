@@ -16,11 +16,19 @@ export class Rate {
   @Max(10, { message: 'Rate score must not exceed 10' })
   rateScore!: number
 
-  @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
+  @Column({ name: 'dateCreated', type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
   createdAt!: Date
 
-  @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
+  @Column({ name: 'dateUpdated', type: 'datetime', default: () => 'CURRENT_TIMESTAMP', onUpdate: 'CURRENT_TIMESTAMP' })
   updatedAt!: Date
+
+  public get dateCreated(): Date {
+    return this.createdAt
+  }
+
+  public get dateUpdated(): Date {
+    return this.updatedAt
+  }
 
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
   @IsNotEmpty({ message: 'User is required' })

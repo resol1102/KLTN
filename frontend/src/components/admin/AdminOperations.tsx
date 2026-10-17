@@ -175,7 +175,12 @@ export default function AdminOperations({ section }: { section: Section }) {
             <tbody>
               {users.map((user) => (
                 <tr className='border-b' key={user.id}>
-                  <td className='p-3'>{user.fullName}</td><td className='p-3'>{user.email}</td><td className='p-3'>{user.role}</td><td className='p-3'>{user.status}</td>
+                  <td className='p-3'>
+                    <Link to={`/profile/${user.id}`} className='text-blue-600 hover:underline font-medium'>
+                      {user.fullName}
+                    </Link>
+                  </td>
+                  <td className='p-3'>{user.email}</td><td className='p-3'>{user.role}</td><td className='p-3'>{user.status}</td>
                   <td className='p-3'>{user.role !== 'ADMIN' && <Button size='sm' variant='outline' onClick={() => void toggleUser(user)}>{user.status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}</Button>}</td>
                 </tr>
               ))}

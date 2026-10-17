@@ -80,12 +80,65 @@ export class AdminService {
     return builder.getMany()
   }
 
-  async decideModeration(
-    blogId: string,
-    adminId: string,
-    decision: 'APPROVE' | 'REJECT',
-    reason?: string,
-  ) {
+  async listViolatedBlogsForChat(limit = 20) {
+    return this.dataSource
+      .getRepository(Blog)
+      .createQueryBuilder('blog')
+      .leftJoin('blog.owner', 'owner')
+      .leftJoin('blog.moderatedBy', 'moderator')
+      .select('blog.id', 'id')
+      .addSelect('blog.content', 'content')
+      .addSelect('blog.dateCreated', 'dateCreated')
+      .addSelect('blog.status', 'status')
+      .addSelect('blog.moderationLabel', 'moderationLabel')
+      .addSelect('blog.moderationReason', 'moderationReason')
+      .addSelect('owner.fullName', 'authorName')
+      .addSelect('moderator.fullName', 'moderatorName')
+      .where('blog.moderationStatus = :moderationStatus', { moderationStatus: 'VIOLATED' })
+      .orderBy('blog.moderatedAt', 'DESC')
+      .addOrderBy('blog.dateCreated', 'DESC')
+      .take(limit)
+      .getRawMany<{
+        id: string
+        content: string
+        dateCreated: Date
+        status: string
+        moderationLabel: string | null
+        moderationReason: string | null
+        authorName: string | null
+        moderatorName: string | null
+      }>()
+  }
+
+  async findFlaggedBlogsForChat(filters: { exactContent?: string; query?: string; limit?: number }) {
+    const builder = this.dataSource
+      .getRepository(Blog)
+      .createQueryBuilder('blog')
+      .select('blog.id', 'id')
+      .addSelect('blog.content', 'content')
+      .addSelect('blog.status', 'status')
+      .addSelect('blog.moderationLabel', 'moderationLabel')
+      .addSelect('blog.moderationReason', 'moderationReason')
+      .where('blog.moderationStatus = :moderationStatus', { moderationStatus: 'VIOLATED' })
+      .andWhere('blog.status IN (:...statuses)', { statuses: ['HIDDEN', 'DELETED'] })
+      .orderBy('blog.dateCreated', 'DESC')
+
+    if (filters.exactContent !== undefined) {
+      builder.andWhere('blog.content = :exactContent', { exactContent: filters.exactContent })
+    } else if (filters.query?.trim()) {
+      builder.andWhere('LOWER(blog.content) LIKE LOWER(:query)', { query: `%${filters.query.trim()}%` })
+    }
+
+    return builder.take(filters.limit ?? 20).getRawMany<{
+      id: string
+      content: string
+      status: string
+      moderationLabel: string | null
+      moderationReason: string | null
+    }>()
+  }
+
+  async decideModeration(blogId: string, adminId: string, decision: 'APPROVE' | 'REJECT', reason?: string) {
     const repository = this.dataSource.getRepository(Blog)
     const blog = await repository.findOne({ where: { id: blogId } })
     if (!blog) throw new Error('Blog not found')
@@ -108,10 +161,7 @@ export class AdminService {
             moderatedAt,
             moderatedBy: { id: adminId },
           }
-    await repository.update(
-      { id: blogId },
-      update as never,
-    )
+    await repository.update({ id: blogId }, update as never)
 
     const result = await repository.findOne({ where: { id: blogId }, relations: ['owner', 'tags'] })
     return { blog: result, adminId }
@@ -143,7 +193,7 @@ export class AdminService {
       const search = `%${filters.query.trim()}%`
       params.push(search, search, search, search, search)
     }
-    const sql = `SELECT r.id, r.type, r.reason, r.status, r.deletionReason, r.handledAt,
+    const sql = `SELECT r.id, r.type, r.reason, r.status, r.deletionReason, r.handledDate AS handledAt,
         reporter.id AS reporterId, reporter.fullName AS reporterName, reporter.email AS reporterEmail,
         blog.id AS blogId, blog.content AS blogContent,
         comment.id AS commentId, comment.content AS commentContent, comment.blogId AS commentBlogId,
@@ -170,10 +220,7 @@ export class AdminService {
     if (reportIds.length === 0) throw new Error('Select at least one report to delete')
     if (reportIds.length > 500) throw new Error('You can delete at most 500 reports at a time')
     const placeholders = reportIds.map(() => '?').join(', ')
-    const result = await this.dataSource.query(
-      `DELETE FROM reports WHERE id IN (${placeholders})`,
-      reportIds,
-    )
+    const result = await this.dataSource.query(`DELETE FROM reports WHERE id IN (${placeholders})`, reportIds)
     return { deletedCount: result.affectedRows ?? 0 }
   }
 
@@ -182,10 +229,9 @@ export class AdminService {
       throw new Error('A deletion reason is required when removing reported content')
     }
     return this.dataSource.transaction(async (manager) => {
-      const reports = await manager.query(
-        'SELECT id, blogId, commentId FROM reports WHERE id = ? FOR UPDATE',
-        [reportId],
-      )
+      const reports = await manager.query('SELECT id, blogId, commentId FROM reports WHERE id = ? FOR UPDATE', [
+        reportId,
+      ])
       const report = reports[0] as { id: string; blogId: string | null; commentId: string | null } | undefined
       if (!report) throw new Error('Report not found')
 
@@ -197,7 +243,7 @@ export class AdminService {
         }
       }
       await manager.query(
-        'UPDATE reports SET status = ?, handledById = ?, handledAt = CURRENT_TIMESTAMP, deletionReason = ? WHERE id = ?',
+        'UPDATE reports SET status = ?, handledById = ?, handledDate = CURRENT_TIMESTAMP, deletionReason = ? WHERE id = ?',
         ['RESOLVED', adminId, options.deleteContent ? options.reason!.trim() : null, reportId],
       )
       return { id: reportId, status: 'RESOLVED', deleteContent: options.deleteContent }
@@ -277,6 +323,16 @@ export class AdminService {
        GROUP BY b.id, b.content ORDER BY score DESC LIMIT 10`,
       [from, to],
     )
+    const trendingTopics = await query(
+      `SELECT t.id, t.name, COUNT(il.id) AS interactionCount, COUNT(DISTINCT b.id) AS blogCount
+       FROM interaction_logs il
+       INNER JOIN blogs b ON il.targetType = 'BLOG' AND il.targetId = b.id
+       INNER JOIN blogs_tags bt ON bt.blogId = b.id
+       INNER JOIN tags t ON t.id = bt.tagId
+       WHERE il.createdAt >= ? AND il.createdAt < DATE_ADD(?, INTERVAL 1 DAY)
+       GROUP BY t.id, t.name ORDER BY interactionCount DESC, blogCount DESC LIMIT 10`,
+      [from, to],
+    )
 
     return {
       range,
@@ -289,6 +345,7 @@ export class AdminService {
       topGenres,
       trendingMovies,
       trendingBlogs,
+      trendingTopics,
       reportsInRange: null,
       reportsInRangeUnavailableReason: 'reports does not currently store a submission timestamp.',
       userGrowth: null,

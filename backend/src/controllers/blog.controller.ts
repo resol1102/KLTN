@@ -68,6 +68,33 @@ export class BlogController {
     }
   }
 
+  async updateBlog(req: Request, res: Response): Promise<void> {
+    try {
+      const { blogId } = req.params
+      const { content, tags, images } = req.body
+      const user = res.locals.user
+      const userId = user.id
+
+      const updatedBlog = await this.blogService.updateBlog(blogId, userId, {
+        content,
+        tags,
+        images,
+      })
+
+      res.status(200).json(updatedBlog)
+    } catch (error) {
+      console.error('Error updating blog:', error)
+      const message = (error as Error).message
+      if (message === 'Blog not found') {
+        res.status(404).json({ message })
+      } else if (message === 'You do not have permission to edit this blog') {
+        res.status(403).json({ message })
+      } else {
+        res.status(400).json({ message })
+      }
+    }
+  }
+
   async deleteBlog(req: Request, res: Response): Promise<void> {
     try {
       const { blogId } = req.params

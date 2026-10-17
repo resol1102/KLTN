@@ -16,9 +16,25 @@ export class VerificationCode {
   @Column({ type: 'varchar', length: 10 })
   code!: string
 
-  @Column({ type: 'datetime' })
+  @Column({ name: 'expiryTime', type: 'datetime' })
   expiresAt!: Date
 
-  @Column({ type: 'boolean', default: false })
+  @Column({ name: 'isUsed', type: 'boolean', default: false })
   used: boolean = false
+
+  public get expiryTime(): Date {
+    return this.expiresAt
+  }
+
+  public set expiryTime(date: Date) {
+    this.expiresAt = date
+  }
+
+  public get isUsed(): boolean {
+    return this.used
+  }
+
+  public set isUsed(val: boolean) {
+    this.used = val
+  }
 }

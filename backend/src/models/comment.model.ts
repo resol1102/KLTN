@@ -5,22 +5,22 @@ import { RegisteredUser } from './registeredUser.model'
 @TableInheritance({ column: { type: 'varchar', name: 'type' } })
 export abstract class Comment {
   @PrimaryGeneratedColumn('uuid')
-  protected id!: string
+  public id!: string
 
   @ManyToOne(() => RegisteredUser, { nullable: false, onDelete: 'CASCADE' })
-  protected user!: RegisteredUser
+  public user!: RegisteredUser
 
   @Column({ type: 'text' })
-  protected content!: string
+  public content!: string
 
   @Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
-  protected date!: Date
+  public date!: Date
 
   @Column({ type: 'varchar', length: 16, default: 'VISIBLE' })
-  protected status: string = 'VISIBLE'
+  public status: string = 'VISIBLE'
 
   @ManyToOne(() => Comment, { nullable: true, onDelete: 'CASCADE' })
-  protected parentComment?: Comment
+  public parentComment?: Comment
 
   // Constructor
   constructor(user: RegisteredUser, content: string, date: Date, parentComment?: Comment) {
@@ -53,5 +53,21 @@ export abstract class Comment {
 
   getParentComment(): Comment | undefined {
     return this.parentComment
+  }
+
+  getStatus(): string {
+    return this.status
+  }
+
+  setStatus(status: string): void {
+    this.status = status
+  }
+
+  getDateCreated(): Date {
+    return this.date
+  }
+
+  getOwner(): RegisteredUser {
+    return this.user
   }
 }

@@ -845,11 +845,11 @@ VALUES
 
 -- Registered User
 INSERT INTO registeredUsers (id, email, password, fullName, dateOfBirth, role, refreshToken, refreshTokenExpiresAt) VALUES
-('1',  'alice@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Alice Wonderland', NOW(), 'REGISTERED_USER', null,null),
-('2', 'bob@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Bob Dave Tint', NOW(), 'REGISTERED_USER',null,null),
-('3', 'carol@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Caroline', NOW(), 'REGISTERED_USER',null,null),
-('4', 'dave@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Dave Kit', NOW(), 'REGISTERED_USER',null,null),
-('5', 'eve@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Eve Me', NOW(), 'REGISTERED_USER',null,null);
+('1',  'alice@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Alice Wonderland', NOW(), 'USER', null,null),
+('2', 'bob@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEmLM9o4CPVB.S/ybvdevzd0tS9fnG', 'Bob Dave Tint', NOW(), 'USER',null,null),
+('3', 'carol@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEm9o4CPVB.S/ybvdevzd0tS9fnG', 'Caroline', NOW(), 'USER',null,null),
+('4', 'dave@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEm9o4CPVB.S/ybvdevzd0tS9fnG', 'Dave Kit', NOW(), 'USER',null,null),
+('5', 'eve@example.com', '$2a$12$2YtirfxBoUsPZXO8OKwFguBHEm9o4CPVB.S/ybvdevzd0tS9fnG', 'Eve Me', NOW(), 'USER',null,null);
 
 
 -- Follow Interactions
@@ -868,7 +868,14 @@ INSERT INTO followers_interactions_users (followInteractionId, userId) VALUES
 ('uuid-4', '3'), -- Carol theo dõi Dave
 ('uuid-5', '2'); -- Bob theo dõi Eve
 
-
+-- Follows
+INSERT INTO `follows` (`id`, `followerId`, `followedId`, `dateCreated`) VALUES
+('uuid-f1', '2', '1', NOW()),
+('uuid-f2', '4', '1', NOW()),
+('uuid-f3', '1', '2', NOW()),
+('uuid-f4', '1', '3', NOW()),
+('uuid-f5', '3', '4', NOW()),
+('uuid-f6', '2', '5', NOW());
 
 -- Blog
 INSERT INTO blogs (id, content, dateCreated, ownerId) VALUES
@@ -901,7 +908,7 @@ LEFT JOIN (
   SELECT tagId, COUNT(*) AS usageCount FROM blogs_tags GROUP BY tagId
 ) tag_usage ON tag_usage.tagId = t.id
 SET t.usageCount = COALESCE(tag_usage.usageCount, 0),
-    t.lastUsedAt = (
+    t.lastUsedDate = (
       SELECT MAX(b.dateCreated)
       FROM blogs_tags bt
       JOIN blogs b ON b.id = bt.blogId
@@ -976,12 +983,39 @@ INSERT INTO watchlists_movies (watchlistId, movieId) VALUES
 ('5', '1244944'),
 ('5', '1249385');
 
+-- Watchlist items
+INSERT INTO `watchlist_items` (`watchlistId`, `movieId`, `dateAdded`) VALUES
+('1', '1010581', NOW()),
+('1', '1020414', NOW()),
+('1', '1029880', NOW()),
+('1', '1045938', NOW()),
+('1', '1064486', NOW()),
+('2', '1087891', NOW()),
+('2', '1101401', NOW()),
+('2', '1103432', NOW()),
+('2', '1104845', NOW()),
+('2', '1125899', NOW()),
+('2', '1126166', NOW()),
+('3', '1165067', NOW()),
+('3', '1195430', NOW()),
+('3', '1195506', NOW()),
+('3', '1195585', NOW()),
+('3', '1233413', NOW()),
+('4', '1229730', NOW()),
+('4', '1226572', NOW()),
+('4', '1212855', NOW()),
+('4', '1208808', NOW()),
+('5', '1241982', NOW()),
+('5', '1197306', NOW()),
+('5', '1244944', NOW()),
+('5', '1249385', NOW());
+
 INSERT INTO `registeredUsers` (`id`, `email`, `password`, `fullName`, `dateOfBirth`, `refreshToken`, `refreshTokenExpiresAt`, `role`) VALUES
-('user-001', 'john.doe@example.com', '$2a$12$1234567890abcdefghijkl', 'John Doe', '1990-01-15', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', '2025-06-01 00:00:00', 'REGISTERED_USER'),
-('user-002', 'jane.smith@example.com', '$2a$12$abcdefghijkl1234567890', 'Jane Smith', '1988-05-20', NULL, NULL, 'REGISTERED_USER'),
+('user-001', 'john.doe@example.com', '$2a$12$1234567890abcdefghijkl', 'John Doe', '1990-01-15', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', '2025-06-01 00:00:00', 'USER'),
+('user-002', 'jane.smith@example.com', '$2a$12$abcdefghijkl1234567890', 'Jane Smith', '1988-05-20', NULL, NULL, 'USER'),
 ('user-003', 'admin@movieapp.com', '$2a$12$qwertyuiop1234567890abc', 'Admin User', '1985-11-10', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', '2025-06-15 00:00:00', 'ADMIN'),
-('user-004', 'michael.brown@example.com', '$2a$12$zxcvbnmasdfghjkl123456', 'Michael Brown', '1992-09-25', NULL, NULL, 'REGISTERED_USER'),
-('user-005', 'emma.wilson@example.com', '$2a$12$poiuytrewq1234567890lkj', 'Emma Wilson', '1995-03-08', NULL, NULL, 'REGISTERED_USER');
+('user-004', 'michael.brown@example.com', '$2a$12$zxcvbnmasdfghjkl123456', 'Michael Brown', '1992-09-25', NULL, NULL, 'USER'),
+('user-005', 'emma.wilson@example.com', '$2a$12$poiuytrewq1234567890lkj', 'Emma Wilson', '1995-03-08', NULL, NULL, 'USER');
 
 -- Sample data for casts table
 INSERT INTO `casts` (`id`, `name`, `profilePath`) VALUES
@@ -1072,7 +1106,7 @@ LEFT JOIN (
   SELECT tagId, COUNT(*) AS usageCount FROM blogs_tags GROUP BY tagId
 ) tag_usage ON tag_usage.tagId = t.id
 SET t.usageCount = COALESCE(tag_usage.usageCount, 0),
-    t.lastUsedAt = (
+    t.lastUsedDate = (
       SELECT MAX(b.dateCreated)
       FROM blogs_tags bt
       JOIN blogs b ON b.id = bt.blogId
@@ -1128,6 +1162,23 @@ INSERT INTO `following_interactions_users` (`followInteractionId`, `userId`) VAL
 ('follow-005', 'user-001'),
 ('follow-005', 'user-004');
 
+-- Sample data for follows table
+INSERT INTO `follows` (`id`, `followerId`, `followedId`, `dateCreated`) VALUES
+('sample-f-01', 'user-002', 'user-001', '2025-01-01 00:00:00'),
+('sample-f-02', 'user-003', 'user-001', '2025-01-01 00:00:00'),
+('sample-f-03', 'user-001', 'user-002', '2025-01-01 00:00:00'),
+('sample-f-04', 'user-004', 'user-002', '2025-01-01 00:00:00'),
+('sample-f-05', 'user-005', 'user-003', '2025-01-01 00:00:00'),
+('sample-f-06', 'user-001', 'user-004', '2025-01-01 00:00:00'),
+('sample-f-07', 'user-002', 'user-004', '2025-01-01 00:00:00'),
+('sample-f-08', 'user-003', 'user-005', '2025-01-01 00:00:00'),
+('sample-f-09', 'user-001', 'user-005', '2025-01-01 00:00:00'),
+('sample-f-10', 'user-002', 'user-003', '2025-01-01 00:00:00'),
+('sample-f-11', 'user-003', 'user-002', '2025-01-01 00:00:00'),
+('sample-f-12', 'user-004', 'user-005', '2025-01-01 00:00:00'),
+('sample-f-13', 'user-005', 'user-001', '2025-01-01 00:00:00'),
+('sample-f-14', 'user-005', 'user-004', '2025-01-01 00:00:00');
+
 -- Sample data for comments table
 INSERT INTO `comments` (`id`, `content`, `date`, `type`, `userId`, `parentCommentId`, `movieId`, `blogId`) VALUES
 ('comment-001', 'The special effects in this movie were groundbreaking!', '2025-03-18 11:20:00', 'MOVIE', 'user-002', NULL, 'movie-001', NULL),
@@ -1159,6 +1210,20 @@ INSERT INTO `watchlists_movies` (`watchlistId`, `movieId`) VALUES
 ('watchlist-004', 'movie-002'),
 ('watchlist-005', 'movie-004'),
 ('watchlist-005', 'movie-005');
+
+-- Sample data for watchlist_items table
+INSERT INTO `watchlist_items` (`watchlistId`, `movieId`, `dateAdded`) VALUES
+('watchlist-001', 'movie-002', '2025-01-01 00:00:00'),
+('watchlist-001', 'movie-004', '2025-01-01 00:00:00'),
+('watchlist-002', 'movie-001', '2025-01-01 00:00:00'),
+('watchlist-002', 'movie-003', '2025-01-01 00:00:00'),
+('watchlist-002', 'movie-005', '2025-01-01 00:00:00'),
+('watchlist-003', 'movie-003', '2025-01-01 00:00:00'),
+('watchlist-003', 'movie-004', '2025-01-01 00:00:00'),
+('watchlist-004', 'movie-001', '2025-01-01 00:00:00'),
+('watchlist-004', 'movie-002', '2025-01-01 00:00:00'),
+('watchlist-005', 'movie-004', '2025-01-01 00:00:00'),
+('watchlist-005', 'movie-005', '2025-01-01 00:00:00');
 
 -- Sample data for reports table
 INSERT INTO `reports` (`id`, `reason`, `type`, `reporterId`, `commentId`, `blogId`) VALUES

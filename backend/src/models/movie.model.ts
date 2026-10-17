@@ -123,6 +123,9 @@ export class Movie {
   getVoteAvg(): number {
     return this.voteAvg
   }
+  getVoteAverage(): number {
+    return this.voteAvg
+  }
   getVoteCount(): number {
     return this.voteCount
   }
@@ -157,6 +160,9 @@ export class Movie {
   }
   setVoteAvg(voteAvg: number): void {
     this.voteAvg = voteAvg
+  }
+  setVoteAverage(voteAverage: number): void {
+    this.voteAvg = voteAverage
   }
   setVoteCount(voteCount: number): void {
     this.voteCount = voteCount
