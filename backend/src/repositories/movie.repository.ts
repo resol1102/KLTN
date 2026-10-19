@@ -9,11 +9,14 @@ export class MovieRepository {
     this.repository = dataSource.getRepository(Movie)
   }
 
-  async findAll(): Promise<Movie[]> {
+  async findAll(page: number, limit: number): Promise<{ movies: Movie[]; total: number }> {
     try {
-      return this.repository.find({
+      const [movies, total] = await this.repository.findAndCount({
         relations: ['genres', 'casts'],
+        skip: (page - 1) * limit,
+        take: limit,
       })
+      return { movies, total }
     } catch (error) {
       throw new Error((error as Error).message)
     }

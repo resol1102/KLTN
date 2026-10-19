@@ -65,8 +65,16 @@ const getFromApi = async <T>(endpoint: string, context: string): Promise<T> => {
     return handleApiError(error, context)
   }
 }
-// Fetch all movies
-export const getMovies = async (): Promise<MovieType[]> => getFromApi<MovieType[]>('/movies', 'fetching movies')
+export interface MoviesPaginatedResponse {
+  data: MovieType[]
+  total: number
+  page: number
+  limit: number
+  hasMore: boolean
+}
+// Fetch movies with pagination
+export const getMovies = async (page = 1, limit = 12): Promise<MoviesPaginatedResponse> =>
+  getFromApi<MoviesPaginatedResponse>(`/movies?page=${page}&limit=${limit}`, 'fetching movies')
 // Fetch highlight movies
 export const getHighlightMovies = async (): Promise<MoviesHighlightResponse> =>
   getFromApi<MoviesHighlightResponse>('/movies/highlights', 'fetching highlight movies')

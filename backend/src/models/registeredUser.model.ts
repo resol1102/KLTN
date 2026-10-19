@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn, TableInheritance } from 'typeorm'
+import { BeforeInsert, Column, Entity, PrimaryGeneratedColumn, TableInheritance, getMetadataArgsStorage } from 'typeorm'
 import { LikeInteraction } from './likeInteraction.model'
 
 @Entity('registeredUsers')
@@ -179,4 +179,17 @@ export class RegisteredUser {
     this.status = status
     return this
   }
+
+  @BeforeInsert()
+  setDefaultRole(): void {
+    if (!this.role) {
+      this.role = 'USER'
+    }
+  }
 }
+
+getMetadataArgsStorage().discriminatorValues.push({
+  target: RegisteredUser,
+  value: 'USER',
+})
+

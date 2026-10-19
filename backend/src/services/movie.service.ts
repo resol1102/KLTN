@@ -17,9 +17,9 @@ export class MovieService {
     // private rateService: RateService,
   ) {}
 
-  async getAllMovies(): Promise<Movie[]> {
+  async getAllMovies(page: number, limit: number): Promise<{ movies: Movie[]; total: number }> {
     try {
-      return this.movieRepository.findAll()
+      return this.movieRepository.findAll(page, limit)
     } catch (error) {
       throw new Error((error as Error).message)
     }

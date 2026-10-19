@@ -1,4 +1,5 @@
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Text, Title } from '@/components/ui/typography'
@@ -10,8 +11,8 @@ import { useState } from 'react'
 import { apiPost } from '@/utils/axiosConfig'
 import { toast } from 'sonner'
 import { useNavigate } from 'react-router-dom'
-// Define schema for form validation
 
+// Define schema for form validation
 interface ApiErrorResponse {
   message?: string
 }
@@ -167,11 +168,11 @@ const RegisterForm: React.FC = () => {
                   <FormItem>
                     <FormLabel className='text-white'>Password</FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         id='password'
-                        type='password'
                         placeholder='Enter your password'
                         className='w-full bg-white text-black placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-tertiary-yellow'
+                        buttonClassName='text-gray-500 hover:text-black hover:bg-transparent'
                         {...field}
                       />
                     </FormControl>
@@ -188,11 +189,11 @@ const RegisterForm: React.FC = () => {
                   <FormItem>
                     <FormLabel className='text-white'>Confirm Password</FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         id='repassword'
-                        type='password'
                         placeholder='Confirm your password'
                         className='w-full bg-white text-black placeholder-gray-400 focus-visible:ring-2 focus-visible:ring-tertiary-yellow'
+                        buttonClassName='text-gray-500 hover:text-black hover:bg-transparent'
                         {...field}
                       />
                     </FormControl>

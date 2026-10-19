@@ -41,9 +41,8 @@ export class BlogService {
     private tagRepository: TagRepository,
   ) {}
 
-  async getAllBlogs(userId: string): Promise<BlogResponseDTO[]> {
-    const blogs = await this.blogRepository.findAll(userId)
-    return blogs
+  async getAllBlogs(userId: string, page: number, limit: number): Promise<{ blogs: BlogResponseDTO[]; total: number }> {
+    return this.blogRepository.findAll(userId, page, limit)
   }
 
   async getBlogById(id: string, userId: string): Promise<BlogResponseDTO | null> {
@@ -181,7 +180,8 @@ export class BlogService {
   }
   async searchBlogs(query: string, userId: string): Promise<BlogResponseDTO[]> {
     if (!query.trim()) {
-      return await this.getAllBlogs(userId)
+      const result = await this.getAllBlogs(userId, 1, 10)
+      return result.blogs
     }
 
     const blogs = await this.blogRepository.searchBlogs(query, userId)

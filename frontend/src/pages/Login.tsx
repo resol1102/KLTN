@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Text, Title } from '@/components/ui/typography'
 import { zodResolver } from '@hookform/resolvers/zod'
 import axios from 'axios'
@@ -131,11 +132,11 @@ const Login: React.FC = () => {
                       Password
                     </FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         id='password'
-                        type='password'
                         placeholder='Enter your password'
                         className='w-full bg-white text-black placeholder--drop-shadow-white-glow focus-visible:ring-2 focus-visible:ring-yellow-400'
+                        buttonClassName='text-gray-500 hover:text-black hover:bg-transparent'
                         {...field}
                       />
                     </FormControl>

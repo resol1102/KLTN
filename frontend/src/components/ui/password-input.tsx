@@ -4,8 +4,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => {
+export interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  buttonClassName?: string
+}
+
+const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
+  ({ className, buttonClassName, ...props }, ref) => {
     const [showPassword, setShowPassword] = React.useState(false)
     const disabled = props.disabled
 
@@ -21,7 +25,10 @@ const PasswordInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttribut
           type='button'
           variant='ghost'
           size='sm'
-          className='absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-gray-400 hover:text-white cursor-pointer focus:outline-none'
+          className={cn(
+            'absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-gray-400 hover:text-white cursor-pointer focus:outline-none',
+            buttonClassName,
+          )}
           onClick={() => setShowPassword((prev) => !prev)}
           disabled={disabled}
         >

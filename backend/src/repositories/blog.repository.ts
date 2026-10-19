@@ -132,7 +132,15 @@ export class BlogRepository {
     return blog
   }
 
-  async findAll(userId: string): Promise<any[]> {
+  async findAll(userId: string, page: number, limit: number): Promise<{ blogs: any[]; total: number }> {
+    const offset = (page - 1) * limit
+
+    // Get total count
+    const total = await this.repository
+      .createQueryBuilder('blog')
+      .where('blog.status = :status', { status: 'PUBLISHED' })
+      .getCount()
+
     const blogs = await this.repository
       .createQueryBuilder('blog')
       .select([
@@ -172,12 +180,13 @@ export class BlogRepository {
       .leftJoin('blog.imageUrls', 'imageUrls')
       .where('blog.status = :status', { status: 'PUBLISHED' })
       .orderBy('blog.dateCreated', 'DESC')
-      .setParameter('userId', userId) // 👈 Thêm dòng này để truyền tham số
-
+      .setParameter('userId', userId)
+      .offset(offset)
+      .limit(limit)
       .getRawMany()
 
     // Group by blog_id and transform into the right structure
-    return this.transformToResponseDTOList(blogs)
+    return { blogs: this.transformToResponseDTOList(blogs), total }
   }
 
   async create(blog: Blog): Promise<Blog> {

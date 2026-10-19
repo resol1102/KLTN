@@ -15,12 +15,21 @@ export interface ApiResponse<T> {
 /**
  * Service for handling all blog-related API requests
  */
+export interface BlogsPaginatedResponse {
+  data: BlogPost[]
+  total: number
+  page: number
+  limit: number
+  hasMore: boolean
+}
+
 export const blogService = {
   /**
-   * Fetch all blog posts
+   * Fetch blog posts with pagination (infinite scroll)
    */
-  getAllBlogs: async () => {
-    return await apiGet<BlogPost[]>('/blogs')
+  getAllBlogs: async (page = 1, limit = 10): Promise<BlogsPaginatedResponse> => {
+    const res = await apiGet<BlogsPaginatedResponse>(`/blogs?page=${page}&limit=${limit}`)
+    return res.data
   },
 
   /**

@@ -12,8 +12,10 @@ export class BlogController {
     try {
       const user = res.locals.user
       const userId = user?.id ?? ''
-      const blogs = await this.blogService.getAllBlogs(userId)
-      res.status(200).json(blogs)
+      const page = Math.max(1, parseInt(req.query.page as string) || 1)
+      const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 10))
+      const { blogs, total } = await this.blogService.getAllBlogs(userId, page, limit)
+      res.status(200).json({ data: blogs, total, page, limit, hasMore: page * limit < total })
     } catch (error) {
       console.error('Error fetching blogs:', error)
       res.status(500).json({ message: 'Internal server error' })
