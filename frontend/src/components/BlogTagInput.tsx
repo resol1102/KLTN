@@ -6,19 +6,31 @@ import { toast } from 'sonner'
 
 type TagInputProps = {
   dbTags: TagType[]
+  initialTags?: TagType[]
   onChange?: (tags: TagType[]) => void
 }
 
-export default function TagInput({ dbTags, onChange }: TagInputProps) {
+export default function TagInput({ dbTags, initialTags = [], onChange }: TagInputProps) {
   const [tagQuery, setTagQuery] = useState('')
-  const [selectedTags, setSelectedTags] = useState<TagType[]>([])
+  const [selectedTags, setSelectedTags] = useState<TagType[]>(initialTags)
   const [allTags, setAllTags] = useState<TagType[]>(dbTags)
   const [isShowingTagSuggest, setIsShowingTagSuggest] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const tagInputRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => setAllTags(dbTags), [dbTags])
-  useEffect(() => onChange?.(selectedTags), [selectedTags, onChange])
+
+  useEffect(() => {
+    if (initialTags && initialTags.length > 0) {
+      setSelectedTags(initialTags)
+    }
+  }, [initialTags])
+
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+  useEffect(() => {
+    onChangeRef.current?.(selectedTags)
+  }, [selectedTags])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

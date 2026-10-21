@@ -3,7 +3,7 @@ import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { MessageCircle, Heart, MessageSquareWarning, X } from 'lucide-react'
+import { MessageCircle, Heart, MessageSquareWarning, X, Pencil } from 'lucide-react'
 import { Text } from './ui/typography'
 import { cn } from '@/lib/utils'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
@@ -12,6 +12,7 @@ import { BlogPost } from '@/types'
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogFooter } from './ui/dialog'
 import BlogService from '@/services/BlogService'
 import LikeService from '@/services/likeService'
+import EditBlogModal from './EditBlogModal'
 import { toast } from 'sonner'
 export interface BlogCardProps {
   blog: BlogPost
@@ -32,6 +33,8 @@ export default function BlogCard({
   isDetailView = false,
   userId,
 }: BlogCardProps) {
+  const [currentBlog, setCurrentBlog] = useState<BlogPost>(blog)
+  const [openEdit, setOpenEdit] = useState<boolean>(false)
   const [isLiked, setIsLiked] = useState(blog.isLiked)
   const [likeCount, setLikeCount] = useState(blog.likeCount)
   const [isExpanded, setIsExpanded] = useState(false)
@@ -40,9 +43,15 @@ export default function BlogCard({
   // Dialog to confirm user action: DELETE BLOG
   const [open, setOpen] = useState<boolean>(false)
 
+  useEffect(() => {
+    setCurrentBlog(blog)
+    setIsLiked(blog.isLiked)
+    setLikeCount(blog.likeCount)
+  }, [blog])
+
   const handleDelete = async () => {
     try {
-      await BlogService.deleteBlog(blog.id)
+      await BlogService.deleteBlog(currentBlog.id)
       toast.success('Blog deleted!')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error occurs')
@@ -56,7 +65,7 @@ export default function BlogCard({
     e.preventDefault()
     e.stopPropagation()
     //the value respone is the like count of the blog
-    const response = await LikeService.likeOrUnlikePost(blog.id)
+    const response = await LikeService.likeOrUnlikePost(currentBlog.id)
     setIsLiked(!isLiked)
     setLikeCount(response)
   }
@@ -68,15 +77,15 @@ export default function BlogCard({
       const maxHeight = lineHeight * 3
       setIsClamped(el.scrollHeight > maxHeight)
     }
-  }, [blog.content])
+  }, [currentBlog.content])
 
-  const hasImages = blog.imageUrls && blog.imageUrls.length > 0
+  const hasImages = currentBlog.imageUrls && currentBlog.imageUrls.length > 0
 
   const BlogContent = (
     <>
       <div className='mb-2'>
         <Text body={4} ref={contentRef} className={`transition-all duration-300 ${!isExpanded && 'line-clamp-3'}`}>
-          {blog.content}
+          {currentBlog.content}
         </Text>
         {isClamped && (
           <button
@@ -102,7 +111,7 @@ export default function BlogCard({
       className='p-1 h-auto flex items-center gap-1 text-primary-yellow hover:text-yellow-300 hover:bg-tertiary-dark transition-colors'
     >
       <MessageCircle size={18} />
-      <Text>{blog.commentCount}</Text>
+      <Text>{currentBlog.commentCount}</Text>
     </Button>
   )
 
@@ -119,19 +128,19 @@ export default function BlogCard({
       <CardHeader className='px-5 pt-4 pb-1 space-y-0'>
         <div className='flex items-center justify-between'>
           <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'>
-            <a href={`/profile/${blog.owner.id}`} className='flex items-center gap-2'>
+            <a href={`/profile/${currentBlog.owner.id}`} className='flex items-center gap-2'>
               <Avatar className='h-8 w-8'>
                 <AvatarImage src={`/api/placeholder/50/50`} />
-                <AvatarFallback>{blog.owner.fullName.slice(0, 2)}</AvatarFallback>
+                <AvatarFallback>{currentBlog.owner.fullName.slice(0, 2)}</AvatarFallback>
               </Avatar>
               <div className='flex flex-col ml-2'>
-                <Text className='text-sm text-white'>{blog.owner.fullName}</Text>
-                <Text className='text-muted-foreground text-xs'>{new Date(blog.dateCreated).toLocaleString()}</Text>
+                <Text className='text-sm text-white'>{currentBlog.owner.fullName}</Text>
+                <Text className='text-muted-foreground text-xs'>{new Date(currentBlog.dateCreated).toLocaleString()}</Text>
               </div>
             </a>
-            {blog.tags?.length > 0 && (
+            {currentBlog.tags?.length > 0 && (
               <div className='flex flex-wrap items-center gap-1.5'>
-                {blog.tags.map((tag) => (
+                {currentBlog.tags.map((tag) => (
                   <Badge key={tag.id} variant='outline' className='px-2 py-0.5 text-xs text-primary-yellow'>
                     #{tag.name}
                   </Badge>
@@ -139,52 +148,80 @@ export default function BlogCard({
               </div>
             )}
           </div>
-          {userId === blog.owner?.id && (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger>
-                <div className='text-gray-500 cursor-pointer rounded-lg hover:bg-tertiary-dark hover:text-white'>
-                  <X size={18} />
-                </div>
-              </DialogTrigger>
-              <DialogContent className='sm:max-w-md bg-secondary-dark border-tertiary-dark'>
-                <DialogHeader>
-                  <Text className='text-lg font-semibold text-white'>Are you sure?</Text>
-                  <Text className='text-sm text-muted-foreground'>
-                    This action will permanently delete your blog post. You cannot undo this.
-                  </Text>
-                </DialogHeader>
+          {userId === currentBlog.owner?.id && (
+            <div className='flex items-center gap-1'>
+              <button
+                type='button'
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setOpenEdit(true)
+                }}
+                className='text-gray-400 cursor-pointer rounded-lg p-1 hover:bg-tertiary-dark hover:text-primary-yellow transition-colors'
+                title='Edit blog'
+              >
+                <Pencil size={16} />
+              </button>
 
-                <DialogFooter className='mt-4 flex justify-end gap-2'>
-                  <Button
-                    variant='ghost'
-                    className='text-white hover:text-white bg-tertiary-dark'
-                    onClick={() => setOpen(false)}
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <button
+                    type='button'
+                    className='text-gray-400 cursor-pointer rounded-lg p-1 hover:bg-tertiary-dark hover:text-red-400 transition-colors'
+                    title='Delete blog'
                   >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant='destructive'
-                    onClick={() => {
-                      handleDelete()
-                      setOpen(false)
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                    <X size={18} />
+                  </button>
+                </DialogTrigger>
+                <DialogContent className='sm:max-w-md bg-secondary-dark border-tertiary-dark'>
+                  <DialogHeader>
+                    <Text className='text-lg font-semibold text-white'>Are you sure?</Text>
+                    <Text className='text-sm text-muted-foreground'>
+                      This action will permanently delete your blog post. You cannot undo this.
+                    </Text>
+                  </DialogHeader>
+
+                  <DialogFooter className='mt-4 flex justify-end gap-2'>
+                    <Button
+                      variant='ghost'
+                      className='text-white hover:text-white bg-tertiary-dark'
+                      onClick={() => setOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant='destructive'
+                      onClick={() => {
+                        handleDelete()
+                        setOpen(false)
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              <EditBlogModal
+                blog={currentBlog}
+                open={openEdit}
+                onOpenChange={setOpenEdit}
+                onSuccess={(updatedBlog) => {
+                  setCurrentBlog(updatedBlog)
+                }}
+              />
+            </div>
           )}
         </div>
       </CardHeader>
 
       <CardContent className='px-5 mb-1'>
-        {!isDetailView ? <a href={`/blog/${blog.id}`}>{BlogContent}</a> : BlogContent}
+        {!isDetailView ? <a href={`/blog/${currentBlog.id}`}>{BlogContent}</a> : BlogContent}
 
         {hasImages && (
           <Carousel opts={{ dragFree: true }} className='w-[90%] flex justify-center mx-auto mt-3 my-1 px-1'>
             <CarouselContent className='px-1 -ml-2'>
-              {blog.imageUrls!.map((image, index) => (
+              {currentBlog.imageUrls!.map((image, index) => (
                 <>
                   <CarouselItem key={index} className='basis-auto pl-2 w-auto'>
                     <div className=' rounded-sm overflow-hidden h-auto   '>
@@ -221,7 +258,7 @@ export default function BlogCard({
           <Text>{likeCount ?? 0}</Text>
         </Button>
 
-        {!isDetailView ? <a href={`/blog/${blog.id}`}>{CommentButton}</a> : CommentButton}
+        {!isDetailView ? <a href={`/blog/${currentBlog.id}`}>{CommentButton}</a> : CommentButton}
 
         <Button
           variant='ghost'
@@ -232,7 +269,7 @@ export default function BlogCard({
             e.stopPropagation()
           }}
         >
-          <ReportDialog type='blog' targetId={blog.id}>
+          <ReportDialog type='blog' targetId={currentBlog.id}>
             <MessageSquareWarning size={18} />
           </ReportDialog>
         </Button>

@@ -141,6 +141,7 @@ export class BlogService {
     }
 
     if (updateData.images !== undefined) {
+      await this.blogRepository.deleteMediaByBlogId(blogId)
       blog.imageUrls = updateData.images.map((image) => new BlogMedia(image.url, blog))
     }
 

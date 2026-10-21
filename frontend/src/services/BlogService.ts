@@ -1,8 +1,14 @@
-import { apiDelete, apiGet, apiPost } from '@/utils/axiosConfig'
+import { apiDelete, apiGet, apiPost, apiPut } from '@/utils/axiosConfig'
 import { BlogPost } from '@/types'
 
 export interface CreateBlogPostRequest {
   content: string
+  tags?: { id: string }[]
+  images?: { url: string }[]
+}
+
+export interface UpdateBlogPostRequest {
+  content?: string
   tags?: { id: string }[]
   images?: { url: string }[]
 }
@@ -58,6 +64,13 @@ export const blogService = {
    */
   deleteBlog: async (blogId: string) => {
     return await apiDelete<void>(`/blogs/${blogId}`)
+  },
+
+  /**
+   * Update an existing blog post
+   */
+  updateBlog: async (blogId: string, blogData: UpdateBlogPostRequest) => {
+    return await apiPut<BlogPost>(`/blogs/${blogId}`, blogData)
   },
 }
 

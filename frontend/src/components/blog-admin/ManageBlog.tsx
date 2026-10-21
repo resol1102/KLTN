@@ -113,6 +113,20 @@ export function ManageBlog() {
     { id: 'owner', accessorFn: (row) => row.owner?.fullName ?? '', header: 'Author' },
     { id: 'tags', accessorFn: (row) => row.tags?.map((tag) => tag.name).join(', ') ?? '', header: 'Tags' },
     { accessorKey: 'dateCreated', header: 'Created', cell: ({ row }) => new Date(row.original.dateCreated).toLocaleDateString() },
+    {
+      accessorKey: 'status',
+      header: 'Status',
+      cell: ({ row }) => {
+        const status = row.original.status
+        const color =
+          status === 'PUBLISHED'
+            ? 'text-green-400 bg-green-950/40 border-green-800'
+            : status === 'HIDDEN'
+              ? 'text-amber-400 bg-amber-950/40 border-amber-800'
+              : 'text-red-400 bg-red-950/40 border-red-800'
+        return <span className={`rounded border px-2 py-0.5 text-xs font-medium ${color}`}>{status}</span>
+      },
+    },
     { accessorKey: 'moderationStatus', header: 'Moderation status', cell: ({ row }) => <span className='rounded bg-muted px-2 py-1 text-xs'>{({ PENDING: 'Pending', APPROVED: 'Approved', VIOLATED: 'Violated', REVIEW_FAILED: 'Review Failed' } satisfies Record<ModerationStatus, string>)[row.original.moderationStatus]}</span> },
     { accessorKey: 'moderationReason', header: 'Reason', cell: ({ row }) => <span className='block max-w-xs whitespace-normal text-sm'>{row.original.moderationReason || (row.original.moderationStatus === 'APPROVED' ? '—' : 'Not recorded')}</span> },
     { id: 'moderatedBy', accessorFn: (row) => row.moderatedBy?.fullName ?? '', header: 'Handled by', cell: ({ row }) => row.original.moderatedBy?.fullName ?? (row.original.moderatedAt ? 'Unknown (not recorded)' : '—') },

@@ -63,6 +63,7 @@ export class AdminService {
       .leftJoinAndSelect('blog.owner', 'owner')
       .leftJoinAndSelect('blog.tags', 'tags')
       .leftJoinAndSelect('blog.moderatedBy', 'moderator')
+      .where('blog.status != :deletedStatus', { deletedStatus: 'DELETED' })
       .orderBy('blog.dateCreated', 'DESC')
 
     if (status !== 'ALL') {

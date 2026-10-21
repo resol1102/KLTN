@@ -1,5 +1,6 @@
 import { DataSource, FindOptionsWhere, Repository } from 'typeorm'
 import { Blog } from '~/models/blog.model'
+import { BlogMedia } from '~/models/blogMedia.model'
 
 export class BlogRepository {
   private repository: Repository<Blog>
@@ -102,34 +103,18 @@ export class BlogRepository {
   }
 
   async findBlogById(id: string): Promise<Blog | null> {
-    const blog = await this.repository
-      .createQueryBuilder('blog')
-      .select(['blog.id', 'blog.content', 'blog.dateCreated', 'owner.id', 'owner.fullName', 'tags.id', 'tags.name'])
-      .addSelect(
-        `(SELECT COUNT(*) 
-          FROM like_interactions_users liu 
-          JOIN like_interactions li ON liu.likeInteractionId = li.id 
-          WHERE li.blogId = blog.id)`,
-        'likeCount',
-      )
-      .addSelect(
-        `(SELECT COUNT(*) 
-          FROM comments c 
-          WHERE c.blogId = blog.id AND c.type = 'BLOG')`,
-        'commentCount',
-      )
-      .leftJoin('blog.owner', 'owner')
-      .leftJoin('blog.tags', 'tags')
-      .leftJoin('blog.imageUrls', 'imageUrls')
-      .where('blog.id = :id', { id })
-      .andWhere('blog.status = :status', { status: 'PUBLISHED' })
-      .getOne()
-
-    if (!blog) {
+    const blog = await this.repository.findOne({
+      where: { id },
+      relations: ['owner', 'tags', 'imageUrls'],
+    })
+    if (!blog || blog.status === 'DELETED') {
       return null
     }
-
     return blog
+  }
+
+  async deleteMediaByBlogId(blogId: string): Promise<void> {
+    await this.repository.manager.getRepository(BlogMedia).delete({ blog: { id: blogId } })
   }
 
   async findAll(userId: string, page: number, limit: number): Promise<{ blogs: any[]; total: number }> {
