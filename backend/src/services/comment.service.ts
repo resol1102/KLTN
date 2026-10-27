@@ -45,8 +45,8 @@ export class CommentService {
       if (!parent) {
         throw new Error('Parent comment not found')
       }
-      if (parent.getStatus() === 'DELETED' || parent.getStatus() === 'HIDDEN') {
-        throw new Error('Cannot reply to a deleted or hidden comment')
+      if (parent.getStatus() === 'DELETED') {
+        throw new Error('Cannot reply to a deleted comment')
       }
       const parentMovieId = parent.getMovie()?.getId?.() || (parent.getMovie() as any)?.id
       if (parentMovieId && parentMovieId !== movieId) {
@@ -96,8 +96,8 @@ export class CommentService {
       if (!parent) {
         throw new Error('Parent comment not found')
       }
-      if (parent.getStatus() === 'DELETED' || parent.getStatus() === 'HIDDEN') {
-        throw new Error('Cannot reply to a deleted or hidden comment')
+      if (parent.getStatus() === 'DELETED') {
+        throw new Error('Cannot reply to a deleted comment')
       }
       const parentBlogId = (parent as any).blog?.getId?.() || (parent as any).blog?.id
       if (parentBlogId && parentBlogId !== blogId) {
@@ -122,6 +122,7 @@ export class CommentService {
       data: {
         comment: savedComment,
         blogOwner: blog.getOwner(),
+        parentCommentOwner: parentComment ? parentComment.getUser() : undefined,
       },
       timestamp: new Date(),
     })

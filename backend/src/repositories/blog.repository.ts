@@ -75,7 +75,7 @@ export class BlogRepository {
       .addSelect(
         `(SELECT COUNT(*) 
         FROM comments c 
-        WHERE c.blogId = blog.id AND c.type = 'BLOG')`,
+        WHERE c.blogId = blog.id AND c.type = 'BLOG' AND c.status != 'DELETED')`,
         'commentCount',
       )
       // Check xem user có like bài viết không, trả về 1 hoặc 0
@@ -149,7 +149,7 @@ export class BlogRepository {
       .addSelect(
         `(SELECT COUNT(*) 
         FROM comments c 
-        WHERE c.blogId = blog.id AND c.type = 'BLOG')`,
+        WHERE c.blogId = blog.id AND c.type = 'BLOG' AND c.status != 'DELETED')`,
         'commentCount',
       )
       // Check xem user có like bài viết không, trả về 1 hoặc 0
@@ -210,7 +210,7 @@ export class BlogRepository {
       .addSelect(
         `(SELECT COUNT(*) 
         FROM comments c 
-        WHERE c.blogId = blog.id AND c.type = 'BLOG')`,
+        WHERE c.blogId = blog.id AND c.type = 'BLOG' AND c.status != 'DELETED')`,
         'commentCount',
       )
       .leftJoin('blog.owner', 'owner')
@@ -250,7 +250,7 @@ export class BlogRepository {
       .addSelect(
         `(SELECT COUNT(*) 
       FROM comments c 
-      WHERE c.blogId = blog.id AND c.type = 'BLOG')`,
+      WHERE c.blogId = blog.id AND c.type = 'BLOG' AND c.status != 'DELETED')`,
         'commentCount',
       )
       .addSelect(

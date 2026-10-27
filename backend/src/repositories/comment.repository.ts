@@ -1,4 +1,4 @@
-import { DataSource, FindOptionsWhere, Repository } from 'typeorm'
+import { DataSource, Repository } from 'typeorm'
 import { MovieComment } from '~/models/movieComment.model'
 import { BlogComment } from '~/models/blogComment.model'
 import { Comment } from '~/models/comment.model'
@@ -45,7 +45,7 @@ export class CommentRepository {
   // Find any comment (movie or blog) by id
   async findCommentById(id: string): Promise<Comment | null> {
     return this.commentRepo.findOne({
-      where: { id } as FindOptionsWhere<Comment>,
+      where: { id } as any,
       relations: ['user', 'parentComment'],
     })
   }
@@ -53,7 +53,7 @@ export class CommentRepository {
   // Find specifically a movie comment by id
   async findMovieCommentById(id: string): Promise<MovieComment | null> {
     return this.movieCommentRepo.findOne({
-      where: { id } as FindOptionsWhere<MovieComment>,
+      where: { id } as any,
       relations: ['user', 'movie', 'parentComment', 'parentComment.parentComment'],
     })
   }
@@ -61,18 +61,22 @@ export class CommentRepository {
   // Find specifically a blog comment by id
   async findBlogCommentById(id: string): Promise<BlogComment | null> {
     return this.blogCommentRepo.findOne({
-      where: { id } as FindOptionsWhere<BlogComment>,
+      where: { id } as any,
       relations: ['user', 'blog', 'parentComment', 'parentComment.parentComment'],
     })
   }
 
-  // Get comments for a specific blog
+  // Get comments for a specific blog — excludes DELETED comments
   async findCommentsByBlogId(blogId: string): Promise<BlogComment[]> {
-    return this.blogCommentRepo.find({
-      where: { blog: { id: blogId } },
-      relations: ['user', 'parentComment', 'blog'],
-      order: { date: 'ASC' },
-    })
+    return this.blogCommentRepo
+      .createQueryBuilder('comment')
+      .leftJoinAndSelect('comment.user', 'user')
+      .leftJoinAndSelect('comment.parentComment', 'parentComment')
+      .leftJoinAndSelect('comment.blog', 'blog')
+      .where('comment.blog = :blogId', { blogId })
+      .andWhere("comment.status != 'DELETED'")
+      .orderBy('comment.date', 'ASC')
+      .getMany()
   }
 
   async deleteComment(commentId: string): Promise<void> {
@@ -83,12 +87,16 @@ export class CommentRepository {
     }
   }
 
-  // Load Movie Comments by Movie ID
+  // Load Movie Comments by Movie ID — excludes DELETED comments
   async findCommentsByMovieId(movieId: string): Promise<MovieComment[]> {
-    return this.movieCommentRepo.find({
-      where: { movie: { id: movieId } } as FindOptionsWhere<MovieComment>,
-      relations: ['user', 'parentComment', 'movie'],
-      order: { date: 'ASC' },
-    })
+    return this.movieCommentRepo
+      .createQueryBuilder('comment')
+      .leftJoinAndSelect('comment.user', 'user')
+      .leftJoinAndSelect('comment.parentComment', 'parentComment')
+      .leftJoinAndSelect('comment.movie', 'movie')
+      .where('comment.movie = :movieId', { movieId })
+      .andWhere("comment.status != 'DELETED'")
+      .orderBy('comment.date', 'ASC')
+      .getMany()
   }
 }

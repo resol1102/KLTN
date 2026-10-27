@@ -123,23 +123,31 @@ export default function Header() {
     let message = ''
     switch (apiNotification.type) {
       case 'COMMENT':
-        message = apiNotification.user
-          ? `${apiNotification.user.fullName} commented on your post`
-          : 'Someone commented on your post'
+        if (apiNotification.isReply) {
+          message = apiNotification.user
+            ? `${apiNotification.user.fullName} đã trả lời bình luận của bạn`
+            : 'Có người đã trả lời bình luận của bạn'
+        } else {
+          message = apiNotification.user
+            ? `${apiNotification.user.fullName} đã bình luận bài viết của bạn`
+            : 'Có người đã bình luận bài viết của bạn'
+        }
         break
       case 'FOLLOW':
         message = apiNotification.user
-          ? `${apiNotification.user.fullName} started following you`
-          : 'Someone started following you'
+          ? `${apiNotification.user.fullName} đã bắt đầu theo dõi bạn`
+          : 'Có người đã bắt đầu theo dõi bạn'
         break
       case 'LIKE':
-        message = apiNotification.user ? `${apiNotification.user.fullName} liked your post` : 'Someone liked your post'
+        message = apiNotification.user ? `${apiNotification.user.fullName} đã thích bài viết của bạn` : 'Có người đã thích bài viết của bạn'
         break
       case 'REPORT':
-        message = `Your content has been reported`
+        message = apiNotification.deletionReason
+          ? `Nội dung của bạn đã bị gỡ bỏ do vi phạm: "${apiNotification.deletionReason}"`
+          : 'Nội dung của bạn đã bị gỡ bỏ do vi phạm tiêu chuẩn cộng đồng'
         break
       default:
-        message = 'You have a new notification'
+        message = 'Bạn có thông báo mới'
     }
 
     return {
@@ -149,8 +157,10 @@ export default function Header() {
       status: apiNotification.status,
       type: apiNotification.type,
       commentId: apiNotification.commentId,
+      isReply: apiNotification.isReply,
       followerId: apiNotification.followerId,
       reportId: apiNotification.reportId,
+      deletionReason: apiNotification.deletionReason,
       blogId: apiNotification.blogId,
     }
   }

@@ -99,8 +99,8 @@ export class ReportService {
     // Find the comment (generic Comment type)
     const comment = await this.commentRepository.findCommentById(commentId)
     if (!comment) throw new Error('Comment not found')
-    if (comment.getStatus() === 'DELETED' || comment.getStatus() === 'HIDDEN') {
-      throw new Error('Cannot report a deleted or hidden comment')
+    if (comment.getStatus() === 'DELETED') {
+      throw new Error('Cannot report a deleted comment')
     }
 
     const report = new CommentReport(reporter, reason, comment)

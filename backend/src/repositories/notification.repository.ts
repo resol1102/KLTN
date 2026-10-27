@@ -22,9 +22,13 @@ export class NotificationRepository {
       .leftJoinAndSelect('notification.comment', 'comment')
       .leftJoinAndSelect('comment.user', 'commentUser')
       .leftJoinAndSelect('comment.blog', 'commentBlog')
+      .leftJoinAndSelect('comment.parentComment', 'commentParent')
+      .leftJoinAndSelect('commentParent.user', 'commentParentUser')
       // Join for ReportNotification
       .leftJoinAndSelect('notification.report', 'report')
       .leftJoinAndSelect('report.reporter', 'reporter')
+      .leftJoinAndSelect('report.blog', 'reportBlog')
+      .leftJoinAndSelect('report.comment', 'reportComment')
       .where('owner.id = :ownerId', { ownerId })
       .orderBy('notification.time', 'DESC')
       .getMany()
@@ -44,9 +48,13 @@ export class NotificationRepository {
       .leftJoinAndSelect('notification.comment', 'comment')
       .leftJoinAndSelect('comment.user', 'commentUser')
       .leftJoinAndSelect('comment.blog', 'commentBlog')
+      .leftJoinAndSelect('comment.parentComment', 'commentParent')
+      .leftJoinAndSelect('commentParent.user', 'commentParentUser')
       // Join for ReportNotification
       .leftJoinAndSelect('notification.report', 'report')
       .leftJoinAndSelect('report.reporter', 'reporter')
+      .leftJoinAndSelect('report.blog', 'reportBlog')
+      .leftJoinAndSelect('report.comment', 'reportComment')
       .where('notification.id = :id', { id })
       .getOne()
   }

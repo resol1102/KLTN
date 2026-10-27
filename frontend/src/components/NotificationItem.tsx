@@ -21,23 +21,19 @@ export function NotificationItem({
     switch (type) {
       case 'LIKE':
       case 'COMMENT':
-        // Navigate to the blog post
+        // Navigate to the blog post and anchor to comment
         if (blogId) {
-          navigate(`/blog/${blogId}${commentId ? `#${commentId}` : ''}`)
+          navigate(`/blog/${blogId}${commentId ? `#comment-${commentId}` : ''}`)
         }
         break
       case 'FOLLOW':
-        // Navigate to the follower's profile
+        // Navigate to profile
         if (followerId) {
-          // navigate(`/profile/${followerId}`)
           navigate(`/profile`)
         }
         break
       case 'REPORT':
-        // Navigate to the reported content
-        if (reportId) {
-          navigate(`/report/${reportId}`)
-        }
+        // Report handled content is deleted, so do not navigate to broken link
         break
     }
   }

@@ -67,9 +67,13 @@ export type NotificationResponse = {
     fullName: string
   }
   commentId?: string
+  isReply?: boolean
+  parentCommentId?: string
   followerId?: string
   userId?: string
   reportId?: string
+  deletionReason?: string
+  reportReason?: string
   blogId?: string
   blog?: {
     id: string

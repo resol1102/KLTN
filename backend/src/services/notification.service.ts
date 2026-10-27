@@ -33,16 +33,20 @@ export class NotificationService {
       }
 
       switch (notificationType) {
-        case 'COMMENT':
+        case 'COMMENT': {
+          const isReply = Boolean(notification.comment?.parentComment)
           return {
             ...base,
             commentId: notification.comment?.id,
+            isReply,
+            parentCommentId: notification.comment?.parentComment?.id,
             blogId: notification.comment?.blog?.id,
             user: {
               id: notification.comment?.user?.id,
               fullName: notification.comment?.user?.fullName,
             },
           }
+        }
         case 'FOLLOW':
           return {
             ...base,
@@ -68,16 +72,20 @@ export class NotificationService {
             },
           }
         }
-        case 'REPORT':
+        case 'REPORT': {
+          const report = notification.report
           return {
             ...base,
-            reportId: notification.report?.id,
-            blogId: notification.report?.blogId,
+            reportId: report?.id,
+            deletionReason: report?.deletionReason,
+            reportReason: report?.reason,
+            blogId: report?.blog?.id || report?.blogId,
             user: {
-              id: notification.report?.reporter?.id,
-              fullName: notification.report?.reporter?.fullName,
+              id: report?.reporter?.id ?? '',
+              fullName: report?.reporter?.fullName ?? 'Hệ thống Quản trị viên',
             },
           }
+        }
         default:
           throw new Error(`Unknown notification type: ${notificationType}`)
       }

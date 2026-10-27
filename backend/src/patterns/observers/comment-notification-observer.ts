@@ -9,15 +9,36 @@ export class CommentNotificationObserver implements NotificationObserver {
   async update(event: NotificationEvent): Promise<void> {
     if (event.type !== 'COMMENT') return
 
-    const { comment, blogOwner } = event.data
+    const { comment, blogOwner, parentCommentOwner } = event.data
+    const commenterId = comment.getUser().getId()
 
-    // Don't create notification if commenter is the blog owner
-    if (blogOwner.getId() === comment.getUser().getId()) return
+    // 1. If this is a reply to another comment
+    if (parentCommentOwner) {
+      const parentOwnerId = parentCommentOwner.getId()
+      // Send notification to the author of the parent comment (if not replying to self)
+      if (parentOwnerId !== commenterId) {
+        const replyNotification = new CommentNotification(comment, parentCommentOwner)
+        replyNotification.setStatus('UNREAD')
+        replyNotification.setTime(event.timestamp)
+        await this.notificationRepository.save(replyNotification)
+      }
 
-    const commentNotification = new CommentNotification(comment, blogOwner)
-    commentNotification.setStatus('UNREAD')
-    commentNotification.setTime(event.timestamp)
+      // Also notify blog owner if blog owner is someone else (not the commenter and not the parent comment author)
+      if (blogOwner && blogOwner.getId() !== commenterId && blogOwner.getId() !== parentOwnerId) {
+        const blogOwnerNotification = new CommentNotification(comment, blogOwner)
+        blogOwnerNotification.setStatus('UNREAD')
+        blogOwnerNotification.setTime(event.timestamp)
+        await this.notificationRepository.save(blogOwnerNotification)
+      }
+      return
+    }
 
-    await this.notificationRepository.save(commentNotification)
+    // 2. Standard top-level comment on blog
+    if (blogOwner && blogOwner.getId() !== commenterId) {
+      const commentNotification = new CommentNotification(comment, blogOwner)
+      commentNotification.setStatus('UNREAD')
+      commentNotification.setTime(event.timestamp)
+      await this.notificationRepository.save(commentNotification)
+    }
   }
 }

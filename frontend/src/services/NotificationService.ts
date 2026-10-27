@@ -14,9 +14,13 @@ export interface Notification {
     fullName: string
   }
   reportId?: string // for report
+  deletionReason?: string
+  reportReason?: string
   userId?: string // for like
   followerId?: string // for follow
   commentId?: string // for comment
+  isReply?: boolean
+  parentCommentId?: string
   blogId?: string // for blog
 }
 

@@ -236,10 +236,20 @@ export class AdminService {
       const report = reports[0] as { id: string; blogId: string | null; commentId: string | null } | undefined
       if (!report) throw new Error('Report not found')
 
+      let contentOwnerId: string | null = null
+
       if (options.deleteContent) {
         if (report.blogId) {
+          const blogRows = await manager.query('SELECT ownerId FROM blogs WHERE id = ?', [report.blogId])
+          if (blogRows.length > 0) {
+            contentOwnerId = blogRows[0].ownerId
+          }
           await manager.query("UPDATE blogs SET status = 'DELETED' WHERE id = ?", [report.blogId])
         } else if (report.commentId) {
+          const commentRows = await manager.query('SELECT userId FROM comments WHERE id = ?', [report.commentId])
+          if (commentRows.length > 0) {
+            contentOwnerId = commentRows[0].userId
+          }
           await manager.query("UPDATE comments SET status = 'DELETED' WHERE id = ?", [report.commentId])
         }
       }
@@ -247,6 +257,14 @@ export class AdminService {
         'UPDATE reports SET status = ?, handledById = ?, handledDate = CURRENT_TIMESTAMP, deletionReason = ? WHERE id = ?',
         ['RESOLVED', adminId, options.deleteContent ? options.reason!.trim() : null, reportId],
       )
+
+      if (options.deleteContent && contentOwnerId) {
+        await manager.query(
+          `INSERT INTO notifications (id, time, status, type, ownerId, reportId)
+           VALUES (UUID(), CURRENT_TIMESTAMP, 'UNREAD', 'REPORT', ?, ?)`,
+          [contentOwnerId, reportId],
+        )
+      }
       return { id: reportId, status: 'RESOLVED', deleteContent: options.deleteContent }
     })
   }

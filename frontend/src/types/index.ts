@@ -116,8 +116,10 @@ export type NotificationItemProps = {
   type: 'COMMENT' | 'FOLLOW' | 'LIKE' | 'REPORT'
   userId?: string
   commentId?: string
+  isReply?: boolean
   followerId?: string
   reportId?: string
+  deletionReason?: string
   blogId?: string
 }
 export type RegisteredUserType = {

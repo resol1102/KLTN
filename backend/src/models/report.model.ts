@@ -61,6 +61,18 @@ export abstract class Report {
     this.reporter = reporter
     this.reason = reason
   }
+  public getDeletionReason(): string | undefined {
+    return this.deletionReason
+  }
+
+  public getReason(): ReportReason {
+    return this.reason
+  }
+
+  public getStatus(): ReportStatus {
+    return this.status
+  }
+
   getId(): string {
     return this.id
   }
