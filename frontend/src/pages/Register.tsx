@@ -20,7 +20,13 @@ const registerSchema = z
   .object({
     fullName: z.string().min(1, 'Full name is required'),
     email: z.string().email('Please enter a valid email address'),
-    password: z.string().min(8, 'Password must be at least 8 characters long'),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters long')
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/,
+        'Use uppercase, lowercase, a number, and a special character',
+      ),
     repassword: z.string().min(8, 'Please confirm your password'),
     dateOfBirth: z
       .string()
@@ -81,9 +87,11 @@ const RegisterForm: React.FC = () => {
       setIsSubmitting(true)
       await apiPost('/registeredusers/register', data)
 
-      toast.success('Register Successfully!!')
+      sessionStorage.setItem('registrationEmail', data.email.trim().toLowerCase())
+      sessionStorage.setItem('registrationOtpSentAt', String(Date.now()))
+      toast.success('A verification code was sent to your email')
       form.reset()
-      navigate('/login')
+      navigate('/verify-registration')
     } catch (error: unknown) {
       let errorMessage = 'Register Fail:'
 

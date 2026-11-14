@@ -21,7 +21,7 @@ export default function VerifyOtpForm() {
   const [email, setEmail] = useState<string>('')
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem('resetEmail')
+    const storedEmail = sessionStorage.getItem('resetEmail')
     if (!storedEmail) {
       toast.error('Please start from forgot password page')
       navigate('/forgot-password')
@@ -45,7 +45,8 @@ export default function VerifyOtpForm() {
       const response = await ForgotPasswordService.verifyOtp(email, values.otp)
       if (response.data.success) {
         toast.success(response.data.message)
-        localStorage.setItem('resetOtp', values.otp)
+        if (!response.data.resetToken) throw new Error('Reset session was not returned')
+        sessionStorage.setItem('resetGrant', response.data.resetToken)
         navigate('/reset-password')
       } else {
         toast.error(response.data.errorMessage || 'Invalid OTP')

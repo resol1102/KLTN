@@ -15,8 +15,11 @@ const formSchema = z
   .object({
     password: z
       .string()
-      .min(6, 'At least 6 characters')
-      .regex(/[a-zA-Z0-9]/, 'Must be alphanumeric'),
+      .min(8, 'At least 8 characters')
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/,
+        'Use uppercase, lowercase, a number, and a special character',
+      ),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -28,18 +31,18 @@ export default function ResetPasswordForm() {
   const navigate = useNavigate()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [email, setEmail] = useState<string>('')
-  const [otp, setOtp] = useState<string>('')
+  const [resetToken, setResetToken] = useState<string>('')
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem('resetEmail')
-    const storedOtp = localStorage.getItem('resetOtp')
-    if (!storedEmail || !storedOtp) {
+    const storedEmail = sessionStorage.getItem('resetEmail')
+    const storedGrant = sessionStorage.getItem('resetGrant')
+    if (!storedEmail || !storedGrant) {
       toast.error('Please complete the verification process')
       navigate('/forgot-password')
       return
     }
     setEmail(storedEmail)
-    setOtp(storedOtp)
+    setResetToken(storedGrant)
   }, [navigate])
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -51,16 +54,16 @@ export default function ResetPasswordForm() {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!email || !otp) return
+    if (!email || !resetToken) return
 
     setIsSubmitting(true)
     try {
-      const response = await ForgotPasswordService.resetPassword(email, otp, values.password)
+      const response = await ForgotPasswordService.resetPassword(email, resetToken, values.password)
       if (response.data.success) {
         toast.success(response.data.message)
         // Clear stored data
-        localStorage.removeItem('resetEmail')
-        localStorage.removeItem('resetOtp')
+        sessionStorage.removeItem('resetEmail')
+        sessionStorage.removeItem('resetGrant')
         // Redirect to login
         navigate('/login')
       } else {

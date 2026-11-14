@@ -104,14 +104,14 @@ export class RegisteredUser {
   static isValidDOB(userData: RegisteredUser): boolean {
     const today = new Date()
     const birthDate = new Date(userData.getDateOfBirth())
+    if (Number.isNaN(birthDate.getTime()) || birthDate > today) return false
+
     let age = today.getFullYear() - birthDate.getFullYear()
     const monthDiff = today.getMonth() - birthDate.getMonth()
 
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--
-    }
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) age--
 
-    return age >= 10 && age <= 100
+    return age >= 16 && age <= 100
   }
   public likeBlog(likeInteraction: LikeInteraction): void {
     likeInteraction.addLiker(this)
@@ -192,4 +192,3 @@ getMetadataArgsStorage().discriminatorValues.push({
   target: RegisteredUser,
   value: 'USER',
 })
-

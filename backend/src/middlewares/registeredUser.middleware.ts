@@ -123,6 +123,55 @@ export const userValidationMiddleware = (strategy: ValidationStrategy) => {
   }
 }
 
+class EmailOnlyValidationStrategy implements ValidationStrategy {
+  private schema = Joi.object({ email: Joi.string().trim().email().required() })
+
+  validate(req: Request, res: Response, next: NextFunction): void {
+    const { error } = this.schema.validate(req.body, { abortEarly: false })
+    if (error) {
+      res.status(400).json({ message: 'A valid email address is required' })
+      return
+    }
+    next()
+  }
+}
+
+class OtpVerificationValidationStrategy implements ValidationStrategy {
+  private schema = Joi.object({
+    email: Joi.string().trim().email().required(),
+    otp: Joi.string().pattern(/^\d{6}$/).required(),
+  })
+
+  validate(req: Request, res: Response, next: NextFunction): void {
+    const { error } = this.schema.validate(req.body, { abortEarly: false })
+    if (error) {
+      res.status(400).json({ message: 'A valid email and 6-digit verification code are required' })
+      return
+    }
+    next()
+  }
+}
+
+class PasswordResetValidationStrategy implements ValidationStrategy {
+  private schema = Joi.object({
+    email: Joi.string().trim().email().required(),
+    resetToken: Joi.string().hex().length(64).required(),
+    password: Joi.string()
+      .min(8)
+      .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/)
+      .required(),
+  })
+
+  validate(req: Request, res: Response, next: NextFunction): void {
+    const { error } = this.schema.validate(req.body, { abortEarly: false })
+    if (error) {
+      res.status(400).json({ message: 'Provide a valid email, reset session, and a strong password' })
+      return
+    }
+    next()
+  }
+}
+
 class ChangePasswordValidationStrategy implements ValidationStrategy {
   private schema = Joi.object({
     oldPassword: Joi.string().trim().min(1).required().messages({
@@ -160,5 +209,8 @@ class ChangePasswordValidationStrategy implements ValidationStrategy {
 // Export  middlewares
 export const loginUserMiddleware = userValidationMiddleware(new LoginUserValidationStrategy())
 export const registerUserMiddleware = userValidationMiddleware(new RegisterUserValidationStrategy())
+export const emailOnlyMiddleware = userValidationMiddleware(new EmailOnlyValidationStrategy())
+export const otpVerificationMiddleware = userValidationMiddleware(new OtpVerificationValidationStrategy())
+export const passwordResetMiddleware = userValidationMiddleware(new PasswordResetValidationStrategy())
 export const updateUserInfoMiddleware = userValidationMiddleware(new UpdateUserInfoValidationStrategy())
 export const changePasswordMiddleware = userValidationMiddleware(new ChangePasswordValidationStrategy())

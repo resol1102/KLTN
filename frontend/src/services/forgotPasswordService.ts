@@ -11,6 +11,7 @@ interface VerifyOtpResponse {
   success: boolean
   message?: string
   errorMessage?: string
+  resetToken?: string
 }
 
 interface ResetPasswordResponse {
@@ -35,12 +36,12 @@ export const ForgotPasswordService = {
   },
 
   /**
-   * Reset password with verified OTP
+   * Reset password with a short-lived grant returned after OTP verification
    */
-  resetPassword: (email: string, otp: string, newPassword: string) => {
+  resetPassword: (email: string, resetToken: string, newPassword: string) => {
     return apiPost<ResetPasswordResponse>('/registeredUser/reset-password', {
       email,
-      otp,
+      resetToken,
       password: newPassword,
     })
   },

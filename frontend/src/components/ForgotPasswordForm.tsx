@@ -31,8 +31,7 @@ export default function ForgotPasswordForm() {
       const response = await ForgotPasswordService.sendOtp(values.email)
       if (response.data.success) {
         toast.success(response.data.message)
-        // Store email in localStorage for next steps
-        localStorage.setItem('resetEmail', values.email)
+        sessionStorage.setItem('resetEmail', values.email.trim().toLowerCase())
         navigate('/verify-otp')
       } else {
         toast.error(response.data.errorMessage || 'Failed to send OTP')

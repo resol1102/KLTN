@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import ForgotPasswordPage from './pages/ForgotPassword'
 import VerifyOtpPage from './pages/VerifyOtp'
 import ResetPasswordPage from './pages/ResetPassword'
+import VerifyRegistrationPage from './pages/VerifyRegistration'
 
 import Movie from './pages/MovieDetail'
 import NotFound404 from './pages/NotFound404'
@@ -101,6 +102,14 @@ function App() {
           element={
             <PublicRoute>
               <RegisterForm />
+            </PublicRoute>
+          }
+        />
+        <Route
+          path='/verify-registration'
+          element={
+            <PublicRoute>
+              <VerifyRegistrationPage />
             </PublicRoute>
           }
         />

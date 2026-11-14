@@ -2,7 +2,6 @@ import { Request, Response } from 'express'
 import { RegisteredUserService } from '~/services/registeredUser.service'
 import { AuthService } from '~/services/auth.service'
 
-import { RegisteredUser } from '~/models/registeredUser.model'
 export class RegisteredUserController {
   constructor(
     private registeredUserService: RegisteredUserService,
@@ -12,18 +11,34 @@ export class RegisteredUserController {
   async register(req: Request, res: Response): Promise<void> {
     try {
       const data = req.body
-      // Create instance RegisterUser
-      // move to service
-      const newUser = await this.registeredUserService.createUser(
+      const result = await this.registeredUserService.startRegistration(
         data.email,
         data.password,
         data.fullName,
         data.dateOfBirth,
+        req.ip || 'unknown',
       )
-      res.status(201).json(newUser)
+      res.status(202).json(result)
     } catch (error) {
-      console.error('Error creating user:', error)
-      res.status(400).json({ message: (error as Error).message })
+      this.sendError(res, error)
+    }
+  }
+
+  async verifyRegistrationOtp(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await this.registeredUserService.verifyRegistrationOtp(req.body.email, req.body.otp)
+      res.status(200).json(result)
+    } catch (error) {
+      this.sendError(res, error)
+    }
+  }
+
+  async resendRegistrationOtp(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await this.registeredUserService.resendRegistrationOtp(req.body.email, req.ip || 'unknown')
+      res.status(200).json(result)
+    } catch (error) {
+      this.sendError(res, error)
     }
   }
 
@@ -70,20 +85,43 @@ export class RegisteredUserController {
     }
   }
   async forgotPassword(req: Request, res: Response) {
-    const { email } = req.body
-    const result = await this.registeredUserService.forgotPassword(email)
-    res.status(result.success ? 200 : 400).json(result)
+    try {
+      const result = await this.registeredUserService.forgotPassword(req.body.email, req.ip || 'unknown')
+      res.status(200).json(result)
+    } catch (error) {
+      this.sendError(res, error)
+    }
   }
 
   async resetPassword(req: Request, res: Response) {
-    const { email, otp, password } = req.body
-    const result = await this.registeredUserService.resetPassword(email, otp, password)
-    res.status(result.success ? 200 : 400).json(result)
+    try {
+      const { email, resetToken, password } = req.body
+      const result = await this.registeredUserService.resetPassword(email, resetToken, password)
+      res.status(200).json(result)
+    } catch (error) {
+      this.sendError(res, error)
+    }
   }
 
   async verifyOtp(req: Request, res: Response) {
-    const { email, otp } = req.body
-    const result = await this.registeredUserService.verifyOtpForReset(email, otp)
-    res.status(result.success ? 200 : 400).json(result)
+    try {
+      const { email, otp } = req.body
+      const result = await this.registeredUserService.verifyOtpForReset(email, otp)
+      res.status(200).json(result)
+    } catch (error) {
+      this.sendError(res, error)
+    }
+  }
+
+  private sendError(res: Response, error: unknown): void {
+    const message = (error as Error).message || 'Unexpected error'
+    const status = message.startsWith('Too many requests')
+      ? 429
+      : message.startsWith('SMTP') || message.startsWith('Email delivery')
+        ? 503
+        : /already exists|already been sent|already been used|expired|invalid|must be|password|wait before|not found/i.test(message)
+          ? 400
+          : 500
+    res.status(status).json({ message })
   }
 }
