@@ -35,13 +35,13 @@ export class AdminController {
   async getModerationQueue(req: Request, res: Response): Promise<void> {
     try {
       const requestedStatus = typeof req.query.status === 'string' ? req.query.status : undefined
-      if (requestedStatus && !['ALL', 'PENDING', 'APPROVED', 'VIOLATED', 'REVIEW_FAILED'].includes(requestedStatus)) {
-        res.status(400).json({ message: 'Status must be ALL, PENDING, APPROVED, VIOLATED, or REVIEW_FAILED' })
+      if (requestedStatus && !['ALL', 'PENDING', 'NEEDS_REVIEW', 'APPROVED', 'VIOLATED', 'REVIEW_FAILED'].includes(requestedStatus)) {
+        res.status(400).json({ message: 'Status must be ALL, PENDING, NEEDS_REVIEW, APPROVED, VIOLATED, or REVIEW_FAILED' })
         return
       }
       const blogs = await this.adminService.getModerationQueue(
         typeof req.query.q === 'string' ? req.query.q : '',
-        requestedStatus as 'ALL' | 'PENDING' | 'APPROVED' | 'VIOLATED' | 'REVIEW_FAILED' | undefined,
+        requestedStatus as 'ALL' | 'PENDING' | 'NEEDS_REVIEW' | 'APPROVED' | 'VIOLATED' | 'REVIEW_FAILED' | undefined,
       )
       res.status(200).json({ data: blogs })
     } catch (error) {

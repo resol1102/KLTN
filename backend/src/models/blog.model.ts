@@ -4,7 +4,7 @@ import { RegisteredUser } from './registeredUser.model'
 import { Tag } from './tag.model'
 import { BlogMedia } from './blogMedia.model'
 
-export type BlogModerationStatus = 'PENDING' | 'APPROVED' | 'VIOLATED' | 'REVIEW_FAILED'
+export type BlogModerationStatus = 'PENDING' | 'NEEDS_REVIEW' | 'APPROVED' | 'VIOLATED' | 'REVIEW_FAILED'
 
 @Entity('blogs')
 export class Blog {

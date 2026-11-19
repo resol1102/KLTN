@@ -584,7 +584,7 @@ export class AdminChatService {
       'For trending topics, use the tags table joined through blogs_tags to blogs and aggregate interaction_logs in the requested date range. For system summaries, produce one SELECT with clear aggregate aliases relevant to the requested date range.',
       'For destructive or bulk requests, select filters only. The server will show a preview and wait for a separate confirmation.',
       'Report type may be BLOG_REPORT or COMMENT_REPORT. Status values: PENDING or RESOLVED.',
-      'Blog status values: PUBLISHED, HIDDEN, DELETED. Blog moderationStatus values: PENDING, APPROVED, VIOLATED, REVIEW_FAILED. Violated blogs have moderationStatus = \'VIOLATED\'.',
+      'Blog status values: PUBLISHED, HIDDEN, DELETED. Blog moderationStatus values: PENDING (awaiting AI), NEEDS_REVIEW (AI unsure, awaiting admin), APPROVED, VIOLATED, REVIEW_FAILED. Violated blogs have moderationStatus = \'VIOLATED\'.',
       'Omit status and type when no specific filter is requested; do not return an empty string for these optional fields.',
       'If the user asks to remove content while resolving reports, set deleteContent true and provide a concise reason if given.',
       'When deleting a violated blog by exact content, put the exact string in the content field and preserve its case and punctuation. Use query for broader text searches. Never drop a requested filter.',

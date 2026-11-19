@@ -68,7 +68,7 @@ export class AdminService {
 
     if (status !== 'ALL') {
       builder.andWhere('blog.moderationStatus IN (:...statuses)', {
-        statuses: status ? [status] : ['PENDING', 'APPROVED', 'VIOLATED', 'REVIEW_FAILED'],
+        statuses: status ? [status] : ['PENDING', 'NEEDS_REVIEW', 'APPROVED', 'VIOLATED', 'REVIEW_FAILED'],
       })
     }
 
@@ -143,7 +143,8 @@ export class AdminService {
     const repository = this.dataSource.getRepository(Blog)
     const blog = await repository.findOne({ where: { id: blogId } })
     if (!blog) throw new Error('Blog not found')
-    if (!['PENDING', 'REVIEW_FAILED'].includes(blog.moderationStatus)) throw new Error('Blog is not awaiting review')
+    if (blog.status === 'DELETED') throw new Error('Blog has been deleted')
+    // Admins may override any AI or earlier decision (e.g. restore an auto-hidden blog).
 
     const moderatedAt = new Date()
     const update =
