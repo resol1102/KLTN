@@ -43,11 +43,11 @@ def _ffmpeg() -> str:
 
 
 def download_trailer(url: str, directory: Path) -> Path:
-    """Download a low-resolution progressive file (<=480p, no merge step needed)."""
+    """Download a low-resolution video-only (or progressive) stream <=480p; no audio/merge needed for keyframes."""
     import yt_dlp
 
     options = {
-        "format": "best[height<=480][ext=mp4]/best[height<=480]/worst",
+        "format": "bestvideo[height<=480][ext=mp4]/bestvideo[height<=480]/best[height<=480]/bestvideo/best",
         "outtmpl": str(directory / "trailer.%(ext)s"),
         "quiet": True,
         "no_warnings": True,
