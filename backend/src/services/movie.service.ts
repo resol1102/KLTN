@@ -1,3 +1,4 @@
+import { aiSearchService } from '~/services/aiSearch.service'
 import { Movie } from '~/models/movie.model'
 import { MovieRepository } from '~/repositories/movie.repository'
 import { CommentRepository } from '~/repositories/comment.repository'
@@ -27,7 +28,9 @@ export class MovieService {
 
   async createMovie(movieData: Movie): Promise<Movie> {
     try {
-      return await this.movieRepository.create(movieData)
+      const created = await this.movieRepository.create(movieData)
+      aiSearchService.scheduleMovie(created.getId())
+      return created
     } catch (error) {
       throw new Error((error as Error).message)
     }
@@ -131,7 +134,9 @@ export class MovieService {
       genres,
       casts,
     )
-    return this.movieRepository.update(movie)
+    const updated = await this.movieRepository.update(movie)
+    aiSearchService.scheduleMovie(id)
+    return updated
   }
   async getMovieHighlights(): Promise<{
     latestMovies: Movie[]

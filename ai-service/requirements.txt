@@ -1,0 +1,22 @@
+# Core service
+fastapi>=0.110
+uvicorn[standard]>=0.29
+numpy>=1.26
+pillow>=10.0
+requests>=2.31
+
+# Vector index (optional: falls back to exact numpy search when missing)
+faiss-cpu>=1.8
+
+# Query / text translation + language detection (PE-Core text tower is English-only)
+langdetect>=1.0.9
+deep-translator>=1.11
+
+# Trailer ingestion
+yt-dlp>=2024.8.6
+imageio-ffmpeg>=0.5.1          # bundles an ffmpeg binary (no system install needed)
+youtube-transcript-api>=0.6.2
+
+# Embedding model: PE-Core (see README "Install the model")
+# torch / torchvision are installed per README (Python 3.12 + CUDA build on a GPU host)
+# pip install git+https://github.com/facebookresearch/perception_models.git

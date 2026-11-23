@@ -4,6 +4,7 @@ import { BlogRepository } from '~/repositories/blog.repository'
 import { RegisteredUserRepository } from '~/repositories/registeredUser.repository'
 import { TagRepository } from '~/repositories/tag.repository'
 import { moderationService } from '~/services/moderation.service'
+import { aiSearchService } from '~/services/aiSearch.service'
 
 interface CreateBlogDTO {
   content: string
@@ -94,6 +95,7 @@ export class BlogService {
 
     // AI pre-moderation runs in the background; it never blocks the response.
     moderationService.schedule(savedBlog.getId())
+    aiSearchService.scheduleBlog(savedBlog.getId())
 
     return {
       id: savedBlog.getId(),
@@ -159,6 +161,7 @@ export class BlogService {
     }
     await this.blogRepository.update(blog)
     if (contentChanged && blog.moderationStatus === 'PENDING') moderationService.schedule(blogId)
+    if (contentChanged) aiSearchService.scheduleBlog(blogId)
 
     const updatedDTO = await this.getBlogById(blogId, userId)
     return updatedDTO as BlogResponseDTO
@@ -180,6 +183,7 @@ export class BlogService {
 
     blog.status = 'DELETED'
     await this.blogRepository.update(blog)
+    aiSearchService.scheduleBlogRemoval(blogId)
   }
 
   public async getUserBlogs(userId: string, page: number): Promise<BlogResponseDTO[]> {

@@ -10,7 +10,6 @@ export function NotificationItem({
   type,
   commentId,
   followerId,
-  reportId,
   blogId,
 }: NotificationItemProps) {
   const navigate = useNavigate()
