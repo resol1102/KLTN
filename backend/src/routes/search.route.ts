@@ -16,6 +16,7 @@ const searchController = new SearchController(
 )
 
 searchRouter.get('/suggestions', optionalAuthenticateToken, (req, res) => searchController.suggestions(req, res))
+searchRouter.get('/unified', optionalAuthenticateToken, (req, res) => searchController.unified(req, res))
 searchRouter.get('/recent', authenticateToken, (req, res) => searchController.recent(req, res))
 searchRouter.post('/history', authenticateToken, (req, res) => searchController.record(req, res))
 searchRouter.get('/trending', (req, res) => searchController.trending(req, res))

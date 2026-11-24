@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { apiGet } from '@/utils/axiosConfig'
-import { BlogPost, MovieType } from '@/types'
+import { MovieType } from '@/types'
 
 type SearchUser = { id: string; fullName: string }
-type SearchResults = { movies: MovieType[]; blogs: BlogPost[]; users: SearchUser[] }
-
 type Evidence = { kind: string; ts: number | null; snippet: string | null; similarity: number }
-type AiMovie = MovieType & { score: number; evidence: Evidence[] }
-type AiBlog = {
+type UnifiedMovie = MovieType & { score: number; evidence: Evidence[] }
+type UnifiedBlog = {
   id: string
   content: string
   owner: { id: string; fullName: string | null }
@@ -16,7 +14,23 @@ type AiBlog = {
   score: number
   evidence: Evidence[]
 }
-type AiResults = { translatedQuery?: string; movies: AiMovie[]; blogs: AiBlog[] }
+type UnifiedSearchResults = {
+  query: string
+  translatedQuery?: string
+  aiAvailable: boolean
+  movies: UnifiedMovie[]
+  blogs: UnifiedBlog[]
+  users: SearchUser[]
+}
+type ResultTab = 'movies' | 'blogs' | 'people'
+
+const EMPTY_RESULTS: UnifiedSearchResults = {
+  query: '',
+  aiAvailable: true,
+  movies: [],
+  blogs: [],
+  users: [],
+}
 
 const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
@@ -33,39 +47,29 @@ function describeEvidence(item: Evidence): string {
 export default function SearchResultsPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q')?.trim() ?? ''
-  const mode = params.get('mode') === 'ai' ? 'ai' : 'keyword'
+  const tabParam = params.get('tab')
+  const activeTab: ResultTab = tabParam === 'blogs' || tabParam === 'people' ? tabParam : 'movies'
   const [draft, setDraft] = useState(query)
-  const [results, setResults] = useState<SearchResults>({ movies: [], blogs: [], users: [] })
-  const [aiResults, setAiResults] = useState<AiResults>({ movies: [], blogs: [] })
+  const [results, setResults] = useState<UnifiedSearchResults>(EMPTY_RESULTS)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => setDraft(query), [query])
 
   useEffect(() => {
-    if (query.length < 2) return
+    if (query.length < 2) {
+      setResults(EMPTY_RESULTS)
+      return
+    }
     let active = true
     setLoading(true)
     setError('')
-    const request =
-      mode === 'ai'
-        ? apiGet<AiResults>(`/ai-search?q=${encodeURIComponent(query)}&type=all&limit=10`).then((response) => {
-            if (active) setAiResults(response.data)
-          })
-        : apiGet<SearchResults>(`/search/suggestions?q=${encodeURIComponent(query)}`).then((response) => {
-            if (active) setResults(response.data)
-          })
-    request
+    apiGet<UnifiedSearchResults>(`/search/unified?q=${encodeURIComponent(query)}&limit=15`)
+      .then((response) => {
+        if (active) setResults(response.data)
+      })
       .catch((err: unknown) => {
-        if (!active) return
-        const status = (err as { response?: { status?: number } })?.response?.status
-        setError(
-          mode === 'ai' && status === 503
-            ? 'AI search is temporarily unavailable. Try keyword search instead.'
-            : err instanceof Error
-              ? err.message
-              : 'Search failed',
-        )
+        if (active) setError(err instanceof Error ? err.message : 'Search failed')
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -73,14 +77,24 @@ export default function SearchResultsPage() {
     return () => {
       active = false
     }
-  }, [query, mode])
+  }, [query])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const value = draft.trim()
-    if (value.length >= 2) setParams({ q: value, mode })
+    if (value.length >= 2) setParams({ q: value, tab: activeTab })
   }
-  const switchMode = (next: 'keyword' | 'ai') => query && setParams({ q: query, mode: next })
+
+  const switchTab = (next: ResultTab) => {
+    if (query) setParams({ q: query, tab: next })
+    else setParams({ tab: next })
+  }
+
+  const tabs: Array<{ key: ResultTab; label: string; count: number }> = [
+    { key: 'movies', label: 'Movies', count: results.movies.length },
+    { key: 'blogs', label: 'Blogs', count: results.blogs.length },
+    { key: 'people', label: 'People', count: results.users.length },
+  ]
 
   return (
     <main className='mx-auto w-full max-w-5xl px-5 pt-28 pb-12 text-white'>
@@ -90,113 +104,102 @@ export default function SearchResultsPage() {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={300}
-          placeholder={mode === 'ai' ? 'Describe a scene, mood, dialogue or theme…' : 'Search movies, posts, people…'}
+          placeholder='Search by title, scene, mood, dialogue, post or person…'
           className='flex-1 rounded-lg bg-secondary-dark px-4 py-2 text-white outline-none focus:ring-2 focus:ring-primary-yellow'
         />
         <button type='submit' className='rounded-lg bg-primary-yellow px-4 py-2 font-semibold text-black'>
           Search
         </button>
       </form>
+
       <div className='mb-6 flex gap-2'>
-        {(['keyword', 'ai'] as const).map((tab) => (
+        {tabs.map((tab) => (
           <button
-            key={tab}
+            key={tab.key}
             type='button'
-            onClick={() => switchMode(tab)}
-            className={`rounded-full px-4 py-1 text-sm ${mode === tab ? 'bg-primary-yellow text-black' : 'bg-secondary-dark text-gray-300 hover:bg-tertiary-dark'}`}
+            onClick={() => switchTab(tab.key)}
+            className={`rounded-full px-4 py-1 text-sm ${
+              activeTab === tab.key
+                ? 'bg-primary-yellow font-medium text-black'
+                : 'bg-secondary-dark text-gray-300 hover:bg-tertiary-dark'
+            }`}
           >
-            {tab === 'ai' ? 'AI Search' : 'Keyword'}
+            {tab.label} {!loading && query.length >= 2 ? `(${tab.count})` : ''}
           </button>
         ))}
       </div>
-      <p className='mb-8 text-gray-400'>
-        Results for “{query}”
-        {mode === 'ai' && aiResults.translatedQuery && aiResults.translatedQuery !== query && (
-          <span className='ml-2 text-xs text-gray-500'>(understood as “{aiResults.translatedQuery}”)</span>
-        )}
-      </p>
+
+      {query && (
+        <p className='mb-6 text-gray-400'>
+          Results for “{query}”
+          {results.translatedQuery && results.translatedQuery !== query && (
+            <span className='ml-2 text-xs text-gray-500'>(understood as “{results.translatedQuery}”)</span>
+          )}
+        </p>
+      )}
+
+      {!loading && !error && query.length >= 2 && !results.aiAvailable && (
+        <p className='mb-6 rounded-lg bg-secondary-dark px-4 py-2 text-xs text-gray-400'>
+          AI search is temporarily unavailable — showing keyword matches.
+        </p>
+      )}
+
       {loading ? (
         <p className='py-8 text-gray-400'>Searching…</p>
       ) : error ? (
         <p className='py-8 text-red-400'>{error}</p>
-      ) : mode === 'ai' ? (
-        <div className='space-y-8'>
-          <ResultGroup title='Movies' empty={!aiResults.movies.length}>
-            {aiResults.movies.map((movie) => (
-              <Link
-                key={movie.id}
-                to={`/movie/${movie.id}`}
-                className='flex gap-4 rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
-              >
-                {movie.posterSource && (
-                  <img src={movie.posterSource} alt='' className='h-24 w-16 flex-none rounded object-cover' />
+      ) : activeTab === 'movies' ? (
+        <ResultGroup title='Movies' empty={!results.movies.length}>
+          {results.movies.map((movie) => (
+            <Link
+              key={movie.id}
+              to={`/movie/${movie.id}`}
+              className='flex gap-4 rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
+            >
+              {movie.posterSource && (
+                <img src={movie.posterSource} alt='' className='h-24 w-16 flex-none rounded object-cover' />
+              )}
+              <span className='min-w-0'>
+                <span className='block font-semibold'>
+                  {movie.title} {movie.releaseYear ? `(${String(movie.releaseYear).slice(0, 4)})` : ''}
+                </span>
+                {movie.description && (
+                  <span className='mt-1 line-clamp-2 block text-sm text-gray-400'>{movie.description}</span>
                 )}
-                <span className='min-w-0'>
-                  <span className='block font-semibold'>
-                    {movie.title} {movie.releaseYear ? `(${String(movie.releaseYear).slice(0, 4)})` : ''}
-                  </span>
-                  <EvidenceList evidence={movie.evidence} />
-                </span>
-              </Link>
-            ))}
-          </ResultGroup>
-          <ResultGroup title='Community discussions' empty={!aiResults.blogs.length}>
-            {aiResults.blogs.map((blog) => (
-              <Link
-                key={blog.id}
-                to={`/blog/${blog.id}`}
-                className='flex gap-4 rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
-              >
-                {blog.imageUrl && <img src={blog.imageUrl} alt='' className='h-20 w-20 flex-none rounded object-cover' />}
-                <span className='min-w-0'>
-                  <span className='line-clamp-2'>{blog.content}</span>
-                  <span className='mt-1 block text-xs text-gray-400'>{blog.owner.fullName}</span>
-                  <EvidenceList evidence={blog.evidence} />
-                </span>
-              </Link>
-            ))}
-          </ResultGroup>
-        </div>
-      ) : (
-        <div className='space-y-8'>
-          <ResultGroup title='Movies' empty={!results.movies.length}>
-            {results.movies.map((movie) => (
-              <Link
-                key={movie.id}
-                to={`/movie/${movie.id}`}
-                className='block rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
-              >
-                {movie.title}
-              </Link>
-            ))}
-          </ResultGroup>
-          <ResultGroup title='Blogs' empty={!results.blogs.length}>
-            {results.blogs.map((blog) => (
-              <Link
-                key={blog.id}
-                to={`/blog/${blog.id}`}
-                className='block rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
-              >
+                <EvidenceList evidence={movie.evidence} />
+              </span>
+            </Link>
+          ))}
+        </ResultGroup>
+      ) : activeTab === 'blogs' ? (
+        <ResultGroup title='Blogs' empty={!results.blogs.length}>
+          {results.blogs.map((blog) => (
+            <Link
+              key={blog.id}
+              to={`/blog/${blog.id}`}
+              className='flex gap-4 rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
+            >
+              {blog.imageUrl && <img src={blog.imageUrl} alt='' className='h-20 w-20 flex-none rounded object-cover' />}
+              <span className='min-w-0'>
                 <span className='line-clamp-2'>{blog.content}</span>
-                <span className='mt-2 block text-xs text-gray-400'>{blog.owner.fullName}</span>
-              </Link>
-            ))}
-          </ResultGroup>
-          <ResultGroup title='People' empty={!results.users.length}>
-            {results.users.map((user) => (
-              <Link
-                key={user.id}
-                to={`/profile/${user.id}`}
-                className='block rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
-              >
-                {user.fullName}
-              </Link>
-            ))}
-          </ResultGroup>
-          {!results.movies.length && !results.blogs.length && !results.users.length && (
-            <p className='text-gray-400'>No results found.</p>
-          )}
-        </div>
+                <span className='mt-1 block text-xs text-gray-400'>{blog.owner.fullName}</span>
+                <EvidenceList evidence={blog.evidence} />
+              </span>
+            </Link>
+          ))}
+        </ResultGroup>
+      ) : (
+        <ResultGroup title='People' empty={!results.users.length}>
+          {results.users.map((user) => (
+            <Link
+              key={user.id}
+              to={`/profile/${user.id}`}
+              className='block rounded-lg bg-secondary-dark p-4 hover:bg-tertiary-dark'
+            >
+              {user.fullName}
+            </Link>
+          ))}
+        </ResultGroup>
       )}
     </main>
   )

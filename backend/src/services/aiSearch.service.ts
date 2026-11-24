@@ -70,7 +70,15 @@ class AiSearchService {
       `SELECT id, title, description, releaseYear, posterSource, backdropSource, voteAvg
        FROM movies WHERE id IN (${ids.map(() => '?').join(',')})`,
       ids,
-    )) as Array<Record<string, unknown> & { id: string; description: string | null }>
+    )) as Array<{
+      id: string
+      title: string
+      description: string | null
+      releaseYear: string | Date | null
+      posterSource: string | null
+      backdropSource: string | null
+      voteAvg: number | null
+    }>
     const byId = new Map(rows.map((row) => [row.id, row]))
     return hits.flatMap((hit) => {
       const row = byId.get(hit.id)
