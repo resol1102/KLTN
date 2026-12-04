@@ -3,8 +3,8 @@
 // Cloudinary configuration
 // export const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'do2ffxgqt'
 // export const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'blog_uploads'
-export const CLOUDINARY_CLOUD_NAME = 'do2ffxgqt'
-export const CLOUDINARY_UPLOAD_PRESET = 'blog_uploads'
+export const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'do2ffxgqt'
+export const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'hdmovie_uploads'
 /**
  * Uploads a single file to Cloudinary
  * @param file - The file to upload
