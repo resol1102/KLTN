@@ -1,6 +1,21 @@
-import { Request, Response } from 'express'
+import { CookieOptions, Request, Response } from 'express'
 import { RegisteredUserService } from '~/services/registeredUser.service'
 import { AuthService } from '~/services/auth.service'
+
+const getRefreshCookieOptions = (): CookieOptions => {
+  const isProd = process.env.NODE_ENV === 'production'
+  const secure = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd
+  const configuredSameSite = process.env.COOKIE_SAME_SITE as 'strict' | 'lax' | 'none' | undefined
+  let sameSite: 'strict' | 'lax' | 'none' = configuredSameSite || (isProd ? 'none' : 'lax')
+  if (sameSite === 'none' && !secure) {
+    sameSite = 'lax'
+  }
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+  }
+}
 
 export class RegisteredUserController {
   constructor(
@@ -48,9 +63,7 @@ export class RegisteredUserController {
       const result = await this.authService.authenticate(data.email, data.password)
 
       res.cookie('refreshToken', result.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production', // Chỉ dùng secure trong production
-        sameSite: 'strict',
+        ...getRefreshCookieOptions(),
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
       })
       console.log('Login Success')
@@ -72,11 +85,7 @@ export class RegisteredUserController {
   async logout(req: Request, res: Response): Promise<void> {
     try {
       // Clear refresh token cookie
-      res.clearCookie('refreshToken', {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-      })
+      res.clearCookie('refreshToken', getRefreshCookieOptions())
 
       res.status(200).json({ status: 'success', message: 'Logged out successfully' })
     } catch (error) {

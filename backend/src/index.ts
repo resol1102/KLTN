@@ -26,10 +26,26 @@ import { authenticateToken } from './middlewares/auth.middleware'
 dotenv.config()
 
 const app = express()
+app.set('trust proxy', 1)
+
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'https://hdmovie-oose.netlify.app',
+  'https://hdmovie-kltn.netlify.app',
+  'http://hdmovie-kltn',
+  'https://hdmovie-kltn',
+]
+const envOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envOrigins]))
+
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'https://hdmovie-oose.netlify.app'],
+    origin: allowedOrigins,
     credentials: true,
+    exposedHeaders: ['x-access-token'],
   }),
 )
 app.use(express.json())

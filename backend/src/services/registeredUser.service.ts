@@ -10,7 +10,6 @@ const RESET_GRANT_TTL_SECONDS = 5 * 60
 const RESEND_COOLDOWN_SECONDS = 60
 const MAX_OTP_ATTEMPTS = 5
 const RATE_LIMIT_WINDOW_SECONDS = 60 * 60
-const OTP_HASH_SECRET = process.env.OTP_HASH_SECRET
 
 type OtpPurpose = 'REGISTER' | 'RESET_PASSWORD'
 
@@ -26,10 +25,11 @@ function normalizeEmail(email: string): string {
 }
 
 function hashOtp(value: string): string {
-  if (!OTP_HASH_SECRET) {
+  const secret = process.env.OTP_HASH_SECRET
+  if (!secret) {
     throw new Error('OTP_HASH_SECRET is not configured')
   }
-  return createHmac('sha256', OTP_HASH_SECRET).update(value).digest('hex')
+  return createHmac('sha256', secret).update(value).digest('hex')
 }
 
 function secureEquals(left: string, right: string): boolean {

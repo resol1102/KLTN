@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import axios from 'axios'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -60,17 +61,19 @@ export default function ResetPasswordForm() {
     try {
       const response = await ForgotPasswordService.resetPassword(email, resetToken, values.password)
       if (response.data.success) {
-        toast.success(response.data.message)
-        // Clear stored data
+        toast.success(response.data.message || 'Password reset successfully')
         sessionStorage.removeItem('resetEmail')
         sessionStorage.removeItem('resetGrant')
-        // Redirect to login
+        sessionStorage.removeItem('resetOtpSentAt')
         navigate('/login')
       } else {
         toast.error(response.data.errorMessage || 'Failed to reset password')
       }
-    } catch {
-      toast.error('Failed to reset password. Please try again.')
+    } catch (error) {
+      const message = axios.isAxiosError<{ message?: string; errorMessage?: string }>(error)
+        ? error.response?.data?.message || error.response?.data?.errorMessage
+        : undefined
+      toast.error(message || 'Failed to reset password. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -115,6 +118,11 @@ export default function ResetPasswordForm() {
               <Button type='submit' className='w-full' disabled={isSubmitting}>
                 {isSubmitting ? 'Resetting...' : 'Reset Password'}
               </Button>
+              <div className='text-center text-sm'>
+                <Link to='/login' className='text-muted-foreground hover:underline'>
+                  Back to Login
+                </Link>
+              </div>
             </form>
           </Form>
         </CardContent>

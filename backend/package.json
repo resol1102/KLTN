@@ -5,7 +5,7 @@
   "scripts": {
     "lint": "eslint .",
     "dev": "nodemon",
-    "build": "tsc",
+    "build": "tsc && tsc-alias",
     "start": "node dist/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "check:type": "tsc --project tsconfig.json --noEmit",
@@ -36,6 +36,7 @@
     "class-validator": "^0.14.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
     "express": "^4.21.2",
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
@@ -44,6 +45,7 @@
     "otp-generator": "^4.0.1",
     "redis": "^4.7.0",
     "reflect-metadata": "^0.2.2",
+    "typeorm": "^0.3.22",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
@@ -57,7 +59,6 @@
     "@types/otp-generator": "^4.0.2",
     "@types/uuid": "^10.0.0",
     "cross-env": "^7.0.3",
-    "dotenv": "^16.5.0",
     "eslint": "^9.23.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.5",
@@ -70,7 +71,6 @@
     "tsc-alias": "^1.8.13",
     "tsconfig-paths": "^4.2.0",
     "tsx": "^4.19.3",
-    "typeorm": "^0.3.22",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.28.0"
   }

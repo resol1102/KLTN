@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import axios from 'axios'
 import { toast } from 'sonner'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -28,16 +29,21 @@ export default function ForgotPasswordForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
     try {
-      const response = await ForgotPasswordService.sendOtp(values.email)
+      const normalizedEmail = values.email.trim().toLowerCase()
+      const response = await ForgotPasswordService.sendOtp(normalizedEmail)
       if (response.data.success) {
-        toast.success(response.data.message)
-        sessionStorage.setItem('resetEmail', values.email.trim().toLowerCase())
+        toast.success(response.data.message || 'Verification code sent to your email')
+        sessionStorage.setItem('resetEmail', normalizedEmail)
+        sessionStorage.setItem('resetOtpSentAt', String(Date.now()))
         navigate('/verify-otp')
       } else {
         toast.error(response.data.errorMessage || 'Failed to send OTP')
       }
-    } catch {
-      toast.error('Failed to send OTP. Please try again.')
+    } catch (error) {
+      const message = axios.isAxiosError<{ message?: string; errorMessage?: string }>(error)
+        ? error.response?.data?.message || error.response?.data?.errorMessage
+        : undefined
+      toast.error(message || 'Failed to send OTP. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -48,7 +54,7 @@ export default function ForgotPasswordForm() {
       <Card className='w-full'>
         <CardHeader>
           <CardTitle className='text-2xl'>Forgot Password</CardTitle>
-          <CardDescription>Enter your email to receive an OTP</CardDescription>
+          <CardDescription>Enter your email to receive a 6-digit verification code</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -69,6 +75,11 @@ export default function ForgotPasswordForm() {
               <Button type='submit' className='w-full' disabled={isSubmitting}>
                 {isSubmitting ? 'Sending...' : 'Send OTP'}
               </Button>
+              <div className='text-center text-sm'>
+                <Link to='/login' className='text-muted-foreground hover:underline'>
+                  Back to Login
+                </Link>
+              </div>
             </form>
           </Form>
         </CardContent>

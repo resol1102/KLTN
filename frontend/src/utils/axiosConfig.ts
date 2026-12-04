@@ -6,7 +6,7 @@ const axiosInstance: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true, // để gửi cookie (refresh token)
-  timeout: 10000,
+  timeout: 30000,
 })
 
 const GUEST_SESSION_KEY = 'hdmovie-guest-session-id'

@@ -11,7 +11,7 @@ import { z } from 'zod'
 import { apiPost } from '@/utils/axiosConfig'
 import { toast } from 'sonner'
 import { jwtDecode, JwtPayload } from 'jwt-decode'
-import { useSearchParams, useNavigate } from 'react-router-dom'
+import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 
 interface ApiErrorResponse {
   message?: string
@@ -153,12 +153,17 @@ const Login: React.FC = () => {
               </Button>
             </form>
           </Form>
-          <Text className='text-center text-sm text-white'>
-            Don't have an account?{' '}
-            <a href='/register' className='text-secondary-yellow hover:text-tertiary-yellow'>
-              Register
-            </a>
-          </Text>
+          <div className='flex items-center justify-between text-sm text-white'>
+            <Text className='text-sm text-white'>
+              Don't have an account?{' '}
+              <Link to='/register' className='text-secondary-yellow hover:text-tertiary-yellow'>
+                Register
+              </Link>
+            </Text>
+            <Link to='/forgot-password' className='text-secondary-yellow hover:text-tertiary-yellow'>
+              Forgot password?
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,3 @@
+[submodule "ai-service/SPWA"]
+	path = ai-service/SPWA
+	url = https://github.com/resol1102/Backup.git

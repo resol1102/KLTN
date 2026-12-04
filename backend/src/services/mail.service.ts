@@ -34,15 +34,19 @@ export async function sendOtpEmail(
   const action = isRegistration ? 'verify your email address' : 'reset your password'
   const text = `Your HDmoVie verification code is ${otp}. Use it to ${action}. The code expires in ${validMinutes} minutes.`
 
+  const rawFrom = process.env.SMTP_FROM || ''
+  const fromAddress = rawFrom.includes('@') ? rawFrom : `"${rawFrom}" <${process.env.SMTP_USER}>`
+
   try {
     await getTransporter().sendMail({
-      from: process.env.SMTP_FROM,
+      from: fromAddress,
       to,
       subject,
       text,
       html: `<p>Your HDmoVie verification code is <strong>${otp}</strong>.</p><p>Use it to ${action}. It expires in ${validMinutes} minutes.</p><p>If you did not request this, you can ignore this email.</p>`,
     })
-  } catch {
+  } catch (error) {
+    console.error('SMTP sendMail error:', error)
     throw new Error('Email delivery failed. Check the SMTP settings and try again.')
   }
 }
