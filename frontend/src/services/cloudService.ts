@@ -1,5 +1,7 @@
 import { MediaItem } from '@/types'
 
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
+
 export async function uploadMediasToCloud(mediaItems: MediaItem[]): Promise<string[]> {
   if (!mediaItems || mediaItems.length === 0) {
     return []
@@ -13,14 +15,18 @@ export async function uploadMediasToCloud(mediaItems: MediaItem[]): Promise<stri
   }
 
   const uploadPromises = mediaItems.map(async (item) => {
+    if (!item.file.type.startsWith('image/')) {
+      throw new Error(`Only image files are supported (${item.file.name})`)
+    }
+    if (item.file.size > MAX_IMAGE_SIZE_BYTES) {
+      throw new Error(`Image "${item.file.name}" exceeds the 5MB size limit`)
+    }
+
     const formData = new FormData()
     formData.append('file', item.file)
     formData.append('upload_preset', uploadPreset)
 
-    const isVideo = item.file.type.startsWith('video/')
-    const endpoint = isVideo ? 'video/upload' : 'image/upload'
-
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${endpoint}`, {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
       method: 'POST',
       body: formData,
     })

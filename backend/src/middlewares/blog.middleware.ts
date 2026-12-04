@@ -7,10 +7,14 @@ interface ValidationStrategy {
 }
 
 // Base blog schema
+const MAX_BLOG_CONTENT_LENGTH = 1500
+const MAX_BLOG_IMAGES = 4
+
 const baseBlogSchema = {
-  content: Joi.string().trim().min(1).messages({
+  content: Joi.string().trim().min(1).max(MAX_BLOG_CONTENT_LENGTH).messages({
     'string.empty': 'Content cannot be empty',
     'string.min': 'Content must be at least 1 character',
+    'string.max': `Content must not exceed ${MAX_BLOG_CONTENT_LENGTH} characters`,
   }),
   tags: Joi.array()
     .items(
@@ -20,6 +24,7 @@ const baseBlogSchema = {
       }),
     ),
   images: Joi.array()
+    .max(MAX_BLOG_IMAGES)
     .items(
       Joi.object({
         url: Joi.string().uri().required().messages({
@@ -28,6 +33,9 @@ const baseBlogSchema = {
         }),
       }),
     )
+    .messages({
+      'array.max': `You can attach up to ${MAX_BLOG_IMAGES} images per blog`,
+    })
     .optional(),
 }
 

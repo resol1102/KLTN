@@ -19,6 +19,10 @@ type WriteBlogTextEditorProps = {
   userFullName?: string
 }
 
+const MAX_BLOG_CONTENT_LENGTH = 1500
+const MAX_BLOG_IMAGES = 4
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
+
 export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEditorProps) {
   const [content, setContent] = useState('')
   const [media, setMedia] = useState<MediaItem[]>([])
@@ -39,17 +43,47 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
     fetchTags()
   }, [])
 
-  // Handle media upload
+  // Handle image upload (images only, max 4 images, max 5MB each)
   const handleMediaUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
-    const newMedias: MediaItem[] = Array.from(files).map((file) => ({
+
+    const remainingSlots = MAX_BLOG_IMAGES - media.length
+    if (remainingSlots <= 0) {
+      toast.error(`You can attach at most ${MAX_BLOG_IMAGES} images per blog.`)
+      e.target.value = ''
+      return
+    }
+
+    const validFiles: File[] = []
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) {
+        toast.error(`"${file.name}" is not an image. Only image files are allowed.`)
+        continue
+      }
+      if (file.size > MAX_IMAGE_SIZE_BYTES) {
+        toast.error(`"${file.name}" exceeds the 5MB limit.`)
+        continue
+      }
+      validFiles.push(file)
+    }
+
+    if (validFiles.length > remainingSlots) {
+      toast.error(`You can only attach up to ${MAX_BLOG_IMAGES} images per blog.`)
+    }
+
+    const acceptedFiles = validFiles.slice(0, remainingSlots)
+    const newMedias: MediaItem[] = acceptedFiles.map((file) => ({
       index: Date.now() + Math.random(),
       file,
-      type: file.type.startsWith('video') ? 'video' : 'image',
+      type: 'image',
       url: URL.createObjectURL(file),
     }))
-    setMedia((prev) => [...prev, ...newMedias])
+
+    if (newMedias.length > 0) {
+      setMedia((prev) => [...prev, ...newMedias])
+    }
+    e.target.value = ''
   }
 
   // Handle tag input
@@ -58,8 +92,17 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
   }
 
   const handleSubmit = async () => {
-    if (!content.trim()) {
+    const trimmedContent = content.trim()
+    if (!trimmedContent) {
       toast.error('Content is required!')
+      return
+    }
+    if (trimmedContent.length > MAX_BLOG_CONTENT_LENGTH) {
+      toast.error(`Blog content must not exceed ${MAX_BLOG_CONTENT_LENGTH} characters.`)
+      return
+    }
+    if (media.length > MAX_BLOG_IMAGES) {
+      toast.error(`You can attach at most ${MAX_BLOG_IMAGES} images per blog.`)
       return
     }
 
@@ -67,7 +110,7 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
       setIsSubmitingBlog(true)
       const mediaCloudUrls = await uploadMediasToCloud(media)
       await BlogService.createBlog({
-        content: content.trim(),
+        content: trimmedContent,
         images: mediaCloudUrls.map((url) => ({ url })),
         tags: selectedTag.flatMap((tag) => (tag.id ? [{ id: tag.id }] : [])),
       })
@@ -156,15 +199,24 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
               className='resize-none min-h-15 text-white border-1 border-tertiary-dark focus:outline-none focus-visible:ring-0 mt-2 mb-0'
               placeholder="What's new?"
               value={content}
+              maxLength={MAX_BLOG_CONTENT_LENGTH}
               autoFocus={true}
               onChange={(e) => setContent(e.target.value)}
             />
 
-            <div className='mt-2 flex mb-0'>
+            <div className='mt-2 flex items-center justify-between mb-0'>
+              <span className='text-xs text-gray-400'>
+                {content.length}/{MAX_BLOG_CONTENT_LENGTH} characters · {media.length}/{MAX_BLOG_IMAGES} images (max 5MB each)
+              </span>
               {/* Upload Input */}
-              <label className='cursor-pointer text-gray-300 hover:text-white ml-auto'>
+              <label
+                className={`text-gray-300 hover:text-white ml-auto ${
+                  media.length >= MAX_BLOG_IMAGES ? 'opacity-40 pointer-events-none' : 'cursor-pointer'
+                }`}
+                title={`Attach up to ${MAX_BLOG_IMAGES} images (max 5MB each)`}
+              >
                 <Image className='w-5 h-5' />
-                <input type='file' accept='image/*,video/*' multiple hidden onChange={handleMediaUpload} />
+                <input type='file' accept='image/*' multiple hidden onChange={handleMediaUpload} />
               </label>
             </div>
 
@@ -172,11 +224,7 @@ export default function WriteBlogTextEditor({ userFullName }: WriteBlogTextEdito
             <div className={`flex flex-wrap gap-4 m-0 ${media.length !== 0 ? 'mt-3' : ''}`}>
               {media.map((item) => (
                 <div key={item.index} className='relative'>
-                  {item.type === 'image' ? (
-                    <img src={item.url} className='h-20 object-cover rounded' />
-                  ) : (
-                    <video src={item.url} className='h-20 object-cover rounded' controls />
-                  )}
+                  <img src={item.url} className='h-20 object-cover rounded' />
                   <button
                     className='absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 cursor-pointer'
                     onClick={() => setMedia((prev) => prev.filter((m) => m.index !== item.index))}

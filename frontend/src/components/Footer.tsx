@@ -30,7 +30,7 @@ export default function Footer() {
       <div className='mx-auto w-full max-w-screen-xl p-5 py-6 lg:py-8'>
         <div className='flex flex-row justify-center gap-x-6'>
           <a
-            href='https://github.com/zzVu77/HDmoVie'
+            href='https://github.com/resol1102'
             className='bg-tertiary-dark text-white p-2 rounded-2xl transition-all duration-300 hover:scale-120 hover:bg-gray-100 hover:text-black'
           >
             <Github className='w-6 h-5' />
