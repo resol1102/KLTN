@@ -35,7 +35,7 @@ const Blogs = () => {
       <Wrapper className='lg:px-[200px] px-5 pt-28'>
         <ListBlogs
           userId={userId}
-          showSearchBar={true}
+          showSearchBar={false}
           composer={userId ? <WriteBlogTextEditor userFullName={userFullName ?? 'You'} /> : undefined}
         />
       </Wrapper>

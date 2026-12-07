@@ -178,7 +178,7 @@ export function SearchBar({
               value={query}
               onFocus={() => setIsFocused(true)}
               onChange={(event) => setQuery(event.target.value)}
-              type='search'
+              type='text'
               placeholder={placeholder}
               aria-label='Search movies, blogs, and users'
               className='w-full flex-grow bg-transparent p-2 text-white focus:outline-none'

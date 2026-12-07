@@ -1,6 +1,5 @@
 // Explore.tsx
 import ListMovie from '@/components/ListMovie'
-import SearchBar from '@/components/shared/SearchBar'
 import Wrapper from '@/components/shared/Wrapper'
 import { Button } from '@/components/ui/button'
 import { getMovies } from '@/services/movieService'
@@ -17,7 +16,6 @@ const Explore = () => {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [isSearching, setIsSearching] = useState(false)
 
   // Sentinel element for IntersectionObserver
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -46,7 +44,7 @@ const Explore = () => {
 
   // IntersectionObserver: load more when sentinel enters viewport
   useEffect(() => {
-    if (!sentinelRef.current || isSearching) return
+    if (!sentinelRef.current) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
@@ -57,18 +55,7 @@ const Explore = () => {
     )
     observer.observe(sentinelRef.current)
     return () => observer.disconnect()
-  }, [hasMore, loadingMore, loading, page, fetchMovies, isSearching])
-
-  const handleSearch = (value: string | MovieType[]) => {
-    if (Array.isArray(value)) {
-      setMovies(value)
-      setIsSearching(value.length > 0)
-      setHasMore(false)
-    } else if (value === '') {
-      setIsSearching(false)
-      void fetchMovies(1, true)
-    }
-  }
+  }, [hasMore, loadingMore, loading, page, fetchMovies])
 
   if (loading) {
     return (
@@ -110,18 +97,15 @@ const Explore = () => {
     <div>
       <div className='flex flex-col gap-5 items-center justify-center pb-5 pt-28'>
         <Wrapper>
-          <SearchBar searchType='movies' onSearch={handleSearch}></SearchBar>
           <ListMovie movies={movies}></ListMovie>
 
           {/* Sentinel for infinite scroll */}
-          {!isSearching && (
-            <div ref={sentinelRef} className='flex items-center justify-center py-8'>
-              {loadingMore && <Loader2 className='h-8 w-8 animate-spin text-primary-yellow' />}
-              {!hasMore && movies.length > 0 && (
-                <p className='text-muted-foreground text-sm'>You've reached the end</p>
-              )}
-            </div>
-          )}
+          <div ref={sentinelRef} className='flex items-center justify-center py-8'>
+            {loadingMore && <Loader2 className='h-8 w-8 animate-spin text-primary-yellow' />}
+            {!hasMore && movies.length > 0 && (
+              <p className='text-muted-foreground text-sm'>You've reached the end</p>
+            )}
+          </div>
         </Wrapper>
       </div>
     </div>
