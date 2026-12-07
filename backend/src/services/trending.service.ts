@@ -129,9 +129,10 @@ export class TrendingService {
           COALESCE(topicBlogs.blogCount, 0) AS blogCount
        FROM trending_topics t
        LEFT JOIN (
-         SELECT topicId, COUNT(*) AS blogCount
-         FROM trending_topic_blogs
-         GROUP BY topicId
+         SELECT tb.topicId, COUNT(*) AS blogCount
+         FROM trending_topic_blogs tb
+         INNER JOIN blogs b ON b.id = tb.blogId AND b.status = 'PUBLISHED'
+         GROUP BY tb.topicId
        ) topicBlogs ON topicBlogs.topicId = t.id
        WHERE t.runId = ?
        ORDER BY t.score DESC LIMIT ?`,
@@ -144,7 +145,7 @@ export class TrendingService {
       const blogs = (await this.dataSource.query(
         `SELECT b.id, b.content, b.dateCreated, u.id AS ownerId, u.fullName AS ownerName
          FROM blogs b LEFT JOIN registeredUsers u ON u.id = b.ownerId
-         WHERE b.id IN (${placeholders})`,
+         WHERE b.id IN (${placeholders}) AND b.status = 'PUBLISHED'`,
         blogIds,
       )) as { id: string; content: string; dateCreated: Date; ownerId: string; ownerName: string }[]
       for (const blog of blogs) blogMap.set(blog.id, blog)

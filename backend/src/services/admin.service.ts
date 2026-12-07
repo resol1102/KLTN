@@ -339,14 +339,14 @@ export class AdminService {
     const trendingBlogs = await query(
       `SELECT b.id, LEFT(b.content, 180) AS content, COUNT(il.id) AS score
        FROM interaction_logs il INNER JOIN blogs b ON il.targetId = b.id
-       WHERE il.targetType = 'BLOG' AND il.createdAt >= ? AND il.createdAt < DATE_ADD(?, INTERVAL 1 DAY)
+       WHERE il.targetType = 'BLOG' AND b.status = 'PUBLISHED' AND il.createdAt >= ? AND il.createdAt < DATE_ADD(?, INTERVAL 1 DAY)
        GROUP BY b.id, b.content ORDER BY score DESC LIMIT 10`,
       [from, to],
     )
     const trendingTopics = await query(
       `SELECT t.id, t.name, COUNT(il.id) AS interactionCount, COUNT(DISTINCT b.id) AS blogCount
        FROM interaction_logs il
-       INNER JOIN blogs b ON il.targetType = 'BLOG' AND il.targetId = b.id
+       INNER JOIN blogs b ON il.targetType = 'BLOG' AND il.targetId = b.id AND b.status = 'PUBLISHED'
        INNER JOIN blogs_tags bt ON bt.blogId = b.id
        INNER JOIN tags t ON t.id = bt.tagId
        WHERE il.createdAt >= ? AND il.createdAt < DATE_ADD(?, INTERVAL 1 DAY)
