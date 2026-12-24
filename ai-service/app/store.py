@@ -171,3 +171,146 @@ class VectorStore:
                 "vectors": {c: int(v.shape[0]) for c, v in self.vectors.items()},
                 "backend": "faiss" if faiss is not None else "numpy",
             }
+
+
+class VideoSegmentStore:
+    """Persistent store for SPWA multi-frame temporal movie segment features."""
+
+    def __init__(self, directory: str, dim: int, max_frames: int):
+        self.dir = Path(directory)
+        self.dim = dim
+        self.max_frames = max_frames
+        self.lock = threading.RLock()
+        self.frames = np.zeros((0, max_frames, dim), dtype=np.float16)
+        self.patches = np.zeros((0, 0, dim), dtype=np.float16)
+        self.masks = np.zeros((0, max_frames), dtype=np.uint8)
+        self.meta: list[dict] = []
+        self.entities: dict[str, dict] = {}
+        self._load()
+
+    def _load(self) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        frames_path = self.dir / "frames.npy"
+        patches_path = self.dir / "patches.npy"
+        masks_path = self.dir / "masks.npy"
+        meta_path = self.dir / "meta.json"
+        entities_path = self.dir / "entities.json"
+        if frames_path.exists() and patches_path.exists() and masks_path.exists() and meta_path.exists():
+            frames = np.load(frames_path)
+            patches = np.load(patches_path)
+            masks = np.load(masks_path)
+            if (
+                frames.ndim == 3
+                and frames.shape[1] == self.max_frames
+                and frames.shape[2] == self.dim
+                and patches.ndim == 3
+                and patches.shape[2] == self.dim
+                and masks.ndim == 2
+                and masks.shape[1] == self.max_frames
+                and frames.shape[0] == patches.shape[0] == masks.shape[0]
+            ):
+                self.frames = frames.astype(np.float16)
+                self.patches = patches.astype(np.float16)
+                self.masks = masks.astype(np.uint8)
+                self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if entities_path.exists():
+            self.entities = json.loads(entities_path.read_text(encoding="utf-8"))
+
+    def save(self) -> None:
+        with self.lock:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            np.save(self.dir / "frames.npy", self.frames)
+            np.save(self.dir / "patches.npy", self.patches)
+            np.save(self.dir / "masks.npy", self.masks)
+            (self.dir / "meta.json").write_text(json.dumps(self.meta, ensure_ascii=False), encoding="utf-8")
+            (self.dir / "entities.json").write_text(json.dumps(self.entities), encoding="utf-8")
+
+    def get_hash(self, movie_id: str) -> str | None:
+        entry = self.entities.get(movie_id)
+        return entry["hash"] if entry else None
+
+    def replace_movie(
+        self,
+        movie_id: str,
+        content_hash: str,
+        frame_features: np.ndarray,
+        patch_features: np.ndarray,
+        video_masks: np.ndarray,
+        segments_meta: list[dict],
+    ) -> int:
+        with self.lock:
+            self._delete_locked(movie_id)
+            count = len(segments_meta)
+            if count == 0:
+                self.save()
+                return 0
+            frames_arr = np.asarray(frame_features, dtype=np.float16)
+            patches_arr = np.asarray(patch_features, dtype=np.float16)
+            masks_arr = np.asarray(video_masks, dtype=np.uint8)
+            if frames_arr.shape[0] != count or patches_arr.shape[0] != count or masks_arr.shape[0] != count:
+                raise ValueError("SPWA segment feature arrays and metadata lengths must match")
+            if self.patches.shape[0] == 0:
+                self.patches = np.zeros((0, patches_arr.shape[1], self.dim), dtype=np.float16)
+            elif self.patches.shape[1] != patches_arr.shape[1]:
+                raise ValueError(
+                    f"SPWA patch token count mismatch: store={self.patches.shape[1]}, incoming={patches_arr.shape[1]}"
+                )
+            self.frames = np.concatenate([self.frames, frames_arr], axis=0)
+            self.patches = np.concatenate([self.patches, patches_arr], axis=0)
+            self.masks = np.concatenate([self.masks, masks_arr], axis=0)
+            self.meta.extend(
+                {
+                    "entity_type": "movie",
+                    "entity_id": movie_id,
+                    "start_ts": float(m["start_ts"]),
+                    "end_ts": float(m["end_ts"]),
+                    "ts": float(m.get("ts", m["start_ts"])),
+                }
+                for m in segments_meta
+            )
+            self.entities[movie_id] = {"hash": content_hash, "count": count}
+            self.save()
+            return count
+
+    def delete_movie(self, movie_id: str) -> bool:
+        with self.lock:
+            existed = self._delete_locked(movie_id)
+            if existed:
+                self.save()
+            return existed
+
+    def _delete_locked(self, movie_id: str) -> bool:
+        existed = self.entities.pop(movie_id, None) is not None
+        keep = [i for i, m in enumerate(self.meta) if m.get("entity_id") != movie_id]
+        if len(keep) != len(self.meta):
+            if keep:
+                self.frames = self.frames[keep]
+                self.patches = self.patches[keep]
+                self.masks = self.masks[keep]
+                self.meta = [self.meta[i] for i in keep]
+            else:
+                patch_tokens = self.patches.shape[1]
+                self.frames = np.zeros((0, self.max_frames, self.dim), dtype=np.float16)
+                self.patches = np.zeros((0, patch_tokens, self.dim), dtype=np.float16)
+                self.masks = np.zeros((0, self.max_frames), dtype=np.uint8)
+                self.meta = []
+            existed = True
+        return existed
+
+    def all_segments(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[dict]]:
+        with self.lock:
+            return (
+                self.frames.astype(np.float32),
+                self.patches.astype(np.float32),
+                self.masks.copy(),
+                [dict(m) for m in self.meta],
+            )
+
+    def stats(self) -> dict:
+        with self.lock:
+            return {
+                "movies": len(self.entities),
+                "segments": len(self.meta),
+                "dim": self.dim,
+                "maxFrames": self.max_frames,
+            }

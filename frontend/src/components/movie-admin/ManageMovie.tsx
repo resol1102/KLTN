@@ -34,11 +34,28 @@ export function ManageMovie() {
   const [error, setError] = useState<string | null>(null)
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const fetchAllMovies = async () => {
+    const firstPage = await getMovies(1, 50)
+    const allMovies = [...firstPage.data]
+    setMovies(allMovies)
+
+    const totalPages = Math.ceil(firstPage.total / firstPage.limit)
+    if (totalPages > 1) {
+      const remainingPages = Array.from({ length: totalPages - 1 }, (_, i) => i + 2)
+      for (let i = 0; i < remainingPages.length; i += 5) {
+        const batch = await Promise.all(remainingPages.slice(i, i + 5).map((p) => getMovies(p, 50)))
+        for (const pageRes of batch) {
+          allMovies.push(...pageRes.data)
+        }
+        setMovies([...allMovies])
+      }
+    }
+  }
+
   const refreshMovies = async () => {
     try {
       setLoading(true)
-      const results = await getMovies()
-      setMovies(results)
+      await fetchAllMovies()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Can not fetch movies')
     } finally {
@@ -47,21 +64,7 @@ export function ManageMovie() {
   }
 
   useEffect(() => {
-    refreshMovies()
-  }, [])
-  useEffect(() => {
-    const fetchMovies = async () => {
-      try {
-        const results = await getMovies()
-        setMovies(results)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Can not fetch movies')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchMovies()
+    void refreshMovies()
   }, [])
 
   const [genres, setGenres] = useState<GenreType[]>([])

@@ -37,6 +37,8 @@ const formatTime = (seconds: number) =>
 
 function describeEvidence(item: Evidence): string {
   const at = item.ts !== null && item.ts >= 0 ? ` at ${formatTime(item.ts)}` : ''
+  if (item.kind === 'video_segment')
+    return `Matching trailer segment${item.snippet ? ` (${item.snippet})` : at}`
   if (item.kind === 'keyframe') return `Matching trailer scene${at}`
   if (item.kind === 'image') return 'Matching image in the post'
   if (item.kind === 'transcript') return `Trailer dialogue${at}: “${item.snippet ?? ''}”`

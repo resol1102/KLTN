@@ -20,3 +20,8 @@ youtube-transcript-api>=0.6.2
 # Embedding model: PE-Core (see README "Install the model")
 # torch / torchvision are installed per README (Python 3.12 + CUDA build on a GPU host)
 # pip install git+https://github.com/facebookresearch/perception_models.git
+
+# SPWA CLIP tokenizer & backbone utilities (used by SPWA/eval_t2v)
+ftfy>=6.1
+regex>=2023.10.3
+tqdm>=4.66

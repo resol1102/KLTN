@@ -4,11 +4,27 @@ import { createEmbeddingProvider, EmbeddingProvider } from '~/services/embedding
 import { createTopicLabelProvider, TopicLabelProvider } from '~/services/embedding/topicLabelProvider'
 
 type BlogCandidate = { id: string; content: string; dateCreated: Date | string }
-type InteractionEvent = { targetId: string; action: string; userId: string | null; sessionId: string | null; createdAt: Date | string }
-type TopicCluster = { indexes: number[]; centroid: number[]; coherence: number; label: string; keywords: string[]; score: number; scoreBreakdown: Record<string, number> }
+type InteractionEvent = {
+  targetId: string
+  action: string
+  userId: string | null
+  sessionId: string | null
+  createdAt: Date | string
+}
+type TopicCluster = {
+  indexes: number[]
+  centroid: number[]
+  coherence: number
+  label: string
+  keywords: string[]
+  score: number
+  scoreBreakdown: Record<string, number>
+}
 
 const STOP_WORDS = new Set(
-  `và là của có cho với trong được những các một những này đó khi thì mà từ về như bởi tại đang đã sẽ cũng không rất hơn vào ra theo trên dưới sau trước người mình chúng tôi bạn phim bài viết nội dung review xem thể những một cái việc để nên`.split(' '),
+  `và là của có cho với trong được những các một những này đó khi thì mà từ về như bởi tại đang đã sẽ cũng không rất hơn vào ra theo trên dưới sau trước người mình chúng tôi bạn phim bài viết nội dung review xem thể những một cái việc để nên`.split(
+    ' ',
+  ),
 )
 
 export class TrendingService {
@@ -16,7 +32,11 @@ export class TrendingService {
   private readonly topicLabelProvider: TopicLabelProvider
   private readonly windowDays = Number(process.env.TRENDING_WINDOW_DAYS ?? 14)
 
-  constructor(private readonly dataSource: DataSource, provider?: EmbeddingProvider, topicLabelProvider?: TopicLabelProvider) {
+  constructor(
+    private readonly dataSource: DataSource,
+    provider?: EmbeddingProvider,
+    topicLabelProvider?: TopicLabelProvider,
+  ) {
     this.provider = provider ?? createEmbeddingProvider()
     this.topicLabelProvider = topicLabelProvider ?? createTopicLabelProvider()
   }
@@ -27,7 +47,9 @@ export class TrendingService {
     let runId: string | undefined
     await queryRunner.connect()
     try {
-      const lockRows = (await queryRunner.query("SELECT GET_LOCK('hdmovie_trending_topics', 0) AS acquired")) as { acquired: number }[]
+      const lockRows = (await queryRunner.query("SELECT GET_LOCK('hdmovie_trending_topics', 0) AS acquired")) as {
+        acquired: number
+      }[]
       if (Number(lockRows[0]?.acquired) !== 1) throw new Error('A trending topic rebuild is already running')
       lockHeld = true
 
@@ -52,15 +74,20 @@ export class TrendingService {
         .slice(0, 5)
       if (clusters.length) {
         try {
-          const labels = await this.topicLabelProvider.labelTopics(clusters.map((cluster) => ({
-            keywords: cluster.keywords,
-            samplePosts: [...cluster.indexes]
-              .sort((a, b) => (engagement[b]?.blogScore ?? 0) - (engagement[a]?.blogScore ?? 0))
-              .slice(0, 3)
-              .map((index) => candidates[index].content.slice(0, 700)),
-          })))
+          const labels = await this.topicLabelProvider.labelTopics(
+            clusters.map((cluster) => ({
+              keywords: cluster.keywords,
+              samplePosts: [...cluster.indexes]
+                .sort((a, b) => (engagement[b]?.blogScore ?? 0) - (engagement[a]?.blogScore ?? 0))
+                .slice(0, 3)
+                .map((index) => candidates[index].content.slice(0, 700)),
+            })),
+          )
           labels.forEach((label, index) => {
-            const normalized = label?.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim()
+            const normalized = label
+              ?.replace(/[\r\n\t]+/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
             if (normalized && normalized.length <= 100) clusters[index].label = normalized
           })
         } catch (error) {
@@ -92,7 +119,13 @@ export class TrendingService {
             await manager.query(
               `INSERT INTO trending_topic_blogs (topicId, blogId, position, blogScore, isRepresentative)
                VALUES (?, ?, ?, ?, ?)`,
-              [topicId, candidates[candidateIndex].id, rankIndex + 1, engagement[candidateIndex]?.blogScore ?? 0, candidateIndex === representative ? 1 : 0],
+              [
+                topicId,
+                candidates[candidateIndex].id,
+                rankIndex + 1,
+                engagement[candidateIndex]?.blogScore ?? 0,
+                candidateIndex === representative ? 1 : 0,
+              ],
             )
           }
         }
@@ -137,7 +170,14 @@ export class TrendingService {
        WHERE t.runId = ?
        ORDER BY t.score DESC LIMIT ?`,
       [run.id, Math.max(1, Math.min(limit, 20))],
-    )) as { id: string; label: string; score: number | string; scoreBreakdown: unknown; representativeBlogId: string | null; blogCount: number | string }[]
+    )) as {
+      id: string
+      label: string
+      score: number | string
+      scoreBreakdown: unknown
+      representativeBlogId: string | null
+      blogCount: number | string
+    }[]
     const blogIds = topics.map((topic) => topic.representativeBlogId).filter((id): id is string => Boolean(id))
     const blogMap = new Map<string, Record<string, unknown>>()
     if (blogIds.length) {
@@ -157,7 +197,7 @@ export class TrendingService {
         score: Number(topic.score),
         blogCount: Number(topic.blogCount),
         scoreBreakdown: parseJson(topic.scoreBreakdown),
-        representativeBlog: topic.representativeBlogId ? blogMap.get(topic.representativeBlogId) ?? null : null,
+        representativeBlog: topic.representativeBlogId ? (blogMap.get(topic.representativeBlogId) ?? null) : null,
       })),
     }
   }
@@ -231,7 +271,11 @@ export class TrendingService {
     return rows.map((row) => ({ blogId: row.blogId, commentCount: Number(row.commentCount) }))
   }
 
-  private scoreBlogEngagement(candidates: BlogCandidate[], events: InteractionEvent[], comments: { blogId: string; commentCount: number }[]) {
+  private scoreBlogEngagement(
+    candidates: BlogCandidate[],
+    events: InteractionEvent[],
+    comments: { blogId: string; commentCount: number }[],
+  ) {
     const candidateIds = new Set(candidates.map((candidate) => candidate.id))
     const views = new Map<string, Set<string>>()
     const latestLikes = new Map<string, Map<string, boolean>>()
@@ -256,7 +300,8 @@ export class TrendingService {
       const commentCount = commentCounts.get(blog.id) ?? 0
       const likeCount = [...(latestLikes.get(blog.id)?.values() ?? [])].filter(Boolean).length
       const freshness = Math.exp(-ageDays / 30)
-      const blogScore = Math.log1p(viewCount) + 3 * Math.log1p(commentCount) + 2 * Math.log1p(likeCount) + 0.5 * freshness
+      const blogScore =
+        Math.log1p(viewCount) + 3 * Math.log1p(commentCount) + 2 * Math.log1p(likeCount) + 0.5 * freshness
       return { viewCount, commentCount, likeCount, freshness, blogScore }
     })
   }
@@ -290,7 +335,14 @@ export class TrendingService {
           `INSERT INTO blog_embeddings (id, blogId, contentHash, provider, model, dimensions, vector, createdAt)
            VALUES (UUID(), ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
            ON DUPLICATE KEY UPDATE dimensions = VALUES(dimensions), vector = VALUES(vector), createdAt = CURRENT_TIMESTAMP`,
-          [candidates[item.index].id, item.hash, this.provider.provider, this.provider.model, vector.length, JSON.stringify(vector)],
+          [
+            candidates[item.index].id,
+            item.hash,
+            this.provider.provider,
+            this.provider.model,
+            vector.length,
+            JSON.stringify(vector),
+          ],
         )
       }
     }
@@ -338,9 +390,7 @@ function clusterVectors(vectors: number[][], maxClusters = 5, minSimilarity = 0.
     clusters.splice(bestJ, 1)
   }
 
-  return clusters
-    .filter((indexes) => indexes.length >= 1)
-    .sort((a, b) => b.length - a.length)
+  return clusters.filter((indexes) => indexes.length >= 1).sort((a, b) => b.length - a.length)
 }
 
 function makeCluster(
@@ -351,7 +401,9 @@ function makeCluster(
 ): TopicCluster | null {
   const centroid = normalize(meanVector(indexes.map((index) => vectors[index])))
   const coherence =
-    indexes.length === 1 ? 1 : indexes.reduce((sum, index) => sum + cosine(vectors[index], centroid), 0) / indexes.length
+    indexes.length === 1
+      ? 1
+      : indexes.reduce((sum, index) => sum + cosine(vectors[index], centroid), 0) / indexes.length
   if (coherence < Number(process.env.TRENDING_MIN_COHERENCE ?? 0.45)) return null
 
   const docs = candidates.map((candidate) => tokenize(candidate.content))
@@ -364,7 +416,10 @@ function makeCluster(
   for (const term of makeNgrams(topicTokens)) topicFrequency.set(term, (topicFrequency.get(term) ?? 0) + 1)
   const terms = [...topicFrequency.entries()]
     .filter(([term]) => term.length > 2 && !STOP_WORDS.has(term))
-    .map(([term, frequency]) => ({ term, score: frequency * Math.log((docs.length + 1) / ((documentFrequency.get(term) ?? 0) + 1)) }))
+    .map(([term, frequency]) => ({
+      term,
+      score: frequency * Math.log((docs.length + 1) / ((documentFrequency.get(term) ?? 0) + 1)),
+    }))
     .sort((a, b) => b.score - a.score)
   if (!terms.length) {
     const fallbackTokens = topicTokens.filter((token) => token.length > 2 && !STOP_WORDS.has(token))
@@ -394,12 +449,26 @@ function makeCluster(
     label,
     keywords,
     score,
-    scoreBreakdown: { posts, interactions, postScore, interactionScore, freshnessScore, semanticSimilarityScore, modelScore },
+    scoreBreakdown: {
+      posts,
+      interactions,
+      postScore,
+      interactionScore,
+      freshnessScore,
+      semanticSimilarityScore,
+      modelScore,
+    },
   }
 }
 
 function tokenize(value: string): string[] {
-  return value.toLocaleLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu)?.filter((token) => token.length > 1) ?? []
+  return (
+    value
+      .toLocaleLowerCase()
+      .normalize('NFC')
+      .match(/[\p{L}\p{N}]+/gu)
+      ?.filter((token) => token.length > 1) ?? []
+  )
 }
 
 function makeNgrams(tokens: string[]): string[] {
@@ -410,7 +479,9 @@ function makeNgrams(tokens: string[]): string[] {
 
 function cosine(a: number[], b: number[]): number {
   const length = Math.min(a.length, b.length)
-  let dot = 0, normA = 0, normB = 0
+  let dot = 0,
+    normA = 0,
+    normB = 0
   for (let index = 0; index < length; index += 1) {
     dot += a[index] * b[index]
     normA += a[index] * a[index]
@@ -422,7 +493,8 @@ function cosine(a: number[], b: number[]): number {
 function meanVector(vectors: number[][]): number[] {
   if (!vectors.length) return []
   const result = new Array<number>(vectors[0].length).fill(0)
-  for (const vector of vectors) for (let index = 0; index < result.length; index += 1) result[index] += vector[index] ?? 0
+  for (const vector of vectors)
+    for (let index = 0; index < result.length; index += 1) result[index] += vector[index] ?? 0
   return result.map((value) => value / vectors.length)
 }
 
@@ -433,5 +505,9 @@ function normalize(vector: number[]): number[] {
 
 function parseJson(value: unknown): unknown {
   if (typeof value !== 'string') return value
-  try { return JSON.parse(value) } catch { return value }
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
 }

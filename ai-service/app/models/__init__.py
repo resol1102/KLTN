@@ -1,7 +1,10 @@
 import importlib
+import logging
 
 from ..config import Settings
-from .base import EmbeddingModel
+from .base import EmbeddingModel, VideoSegmentModel
+
+log = logging.getLogger("ai.models")
 
 
 def create_model(settings: Settings) -> EmbeddingModel:
@@ -32,3 +35,39 @@ def create_model(settings: Settings) -> EmbeddingModel:
                 raise TypeError(f"Custom model is missing required attribute '{attribute}'")
         return model
     raise ValueError(f"Unsupported AI_EMBED_MODEL: {choice}")
+
+
+def create_spwa_model(settings: Settings) -> VideoSegmentModel | None:
+    """Factory for the optional SPWA temporal video-segment retrieval branch."""
+    mode = settings.spwa_mode.strip().lower()
+    if mode in {"off", "false", "0", "none", ""}:
+        return None
+    if mode == "dummy" or (mode == "auto" and settings.embed_model.strip() == "dummy"):
+        from .spwa import DummySPWAModel
+
+        return DummySPWAModel(max_frames=settings.spwa_max_frames, max_words=settings.spwa_max_words)
+    if mode in {"spwa", "true", "1"}:
+        from .spwa import SPWAModel
+
+        return SPWAModel(
+            model_path=settings.spwa_model_path,
+            clip_name=settings.spwa_clip_name,
+            max_frames=settings.spwa_max_frames,
+            max_words=settings.spwa_max_words,
+            device=settings.device or None,
+        )
+    if mode == "auto":
+        try:
+            from .spwa import SPWAModel
+
+            return SPWAModel(
+                model_path=settings.spwa_model_path,
+                clip_name=settings.spwa_clip_name,
+                max_frames=settings.spwa_max_frames,
+                max_words=settings.spwa_max_words,
+                device=settings.device or None,
+            )
+        except Exception as error:
+            log.warning("SPWA disabled (fallback to PE-Core 2-channel): %s", error)
+            return None
+    raise ValueError(f"Unsupported SPWA_MODE: {settings.spwa_mode}")

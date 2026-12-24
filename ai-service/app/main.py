@@ -11,9 +11,9 @@ from pydantic import BaseModel, Field
 from .config import Settings
 from .indexer import Indexer
 from .jobs import JobQueue
-from .models import create_model
+from .models import create_model, create_spwa_model
 from .search import SearchEngine
-from .store import VectorStore
+from .store import VectorStore, VideoSegmentStore
 from .translation import Translator
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
@@ -24,13 +24,25 @@ def build_state(settings: Settings | None = None) -> dict:
     settings = settings or Settings()
     model = create_model(settings)
     store = VectorStore(str(Path(settings.data_dir) / settings.model_slug(model.name)), model.dim)
+    spwa_model = create_spwa_model(settings)
+    spwa_store = (
+        VideoSegmentStore(
+            str(Path(settings.data_dir) / f"spwa_{settings.model_slug(spwa_model.name)}"),
+            spwa_model.dim,
+            spwa_model.max_frames,
+        )
+        if spwa_model is not None
+        else None
+    )
     translator = Translator(settings.translator)
     return {
         "settings": settings,
         "model": model,
         "store": store,
-        "indexer": Indexer(model, store, translator, settings),
-        "engine": SearchEngine(model, store, translator, settings),
+        "spwa_model": spwa_model,
+        "spwa_store": spwa_store,
+        "indexer": Indexer(model, store, translator, settings, spwa_model=spwa_model, spwa_store=spwa_store),
+        "engine": SearchEngine(model, store, translator, settings, spwa_model=spwa_model, spwa_store=spwa_store),
         "jobs": JobQueue(),
     }
 
@@ -75,12 +87,23 @@ class IndexBlogRequest(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model": state["model"].name, "pendingJobs": state["jobs"].pending()}
+    return {
+        "status": "ok",
+        "model": state["model"].name,
+        "spwaModel": state["spwa_model"].name if state.get("spwa_model") is not None else None,
+        "pendingJobs": state["jobs"].pending(),
+    }
 
 
 @app.get("/stats", dependencies=[Depends(require_key)])
 def stats() -> dict:
-    return {"model": state["model"].name, **state["store"].stats(), "pendingJobs": state["jobs"].pending()}
+    return {
+        "model": state["model"].name,
+        "spwaModel": state["spwa_model"].name if state.get("spwa_model") is not None else None,
+        **state["store"].stats(),
+        "spwa": state["spwa_store"].stats() if state.get("spwa_store") is not None else None,
+        "pendingJobs": state["jobs"].pending(),
+    }
 
 
 @app.post("/search", dependencies=[Depends(require_key)])
@@ -112,7 +135,11 @@ def index_blog(request: IndexBlogRequest) -> dict:
 
 @app.delete("/index/{entity_type}/{entity_id}", dependencies=[Depends(require_key)])
 def delete_entity(entity_type: Literal["movie", "blog"], entity_id: str) -> dict:
-    return {"deleted": state["store"].delete_entity(entity_type, entity_id)}
+    pe_deleted = state["store"].delete_entity(entity_type, entity_id)
+    spwa_deleted = False
+    if entity_type == "movie" and state.get("spwa_store") is not None:
+        spwa_deleted = state["spwa_store"].delete_movie(entity_id)
+    return {"deleted": pe_deleted or spwa_deleted}
 
 
 @app.get("/jobs/{job_id}", dependencies=[Depends(require_key)])

@@ -1,12 +1,13 @@
 # HDmoVie AI Search Service
 
-Python (FastAPI) service that turns **movie trailers (keyframes + transcripts + synopsis)** and
-**blogs (text + images)** into one latent space with **Meta Perception Encoder (PE-Core)** and answers
-descriptive queries (scene / mood / dialogue / theme).
+Python (FastAPI) service implementing the dual-model **SPWA + Meta Perception Encoder (PE-Core)**
+multimodal ingestion and retrieval pipeline. It turns **movie trailers (temporal video segments +
+keyframes + transcripts + synopsis)** and **blogs (text + images)** into searchable visual, textual,
+and video-segment channels to answer descriptive queries (scene / mood / dialogue / theme).
 
 ```
 React FE ──► Node backend  GET /api/ai-search ──► ai-service  POST /search
-              (auth, DB, filters)                  (model + faiss index)
+              (auth, DB, filters)                  (SPWA + PE-Core + faiss index)
 n8n / cron ─► Node  POST /api/internal/ai-search/sync ─► ai-service POST /index/*  (background queue)
 ```
 
@@ -16,17 +17,26 @@ and drops hidden/violated/deleted blogs.
 ## How it works
 - **Indexing** (`app/indexer.py`): every entity becomes *many* vectors.
   - Movie: synopsis chunks, trailer transcript chunks (with timestamps), trailer keyframes (every
-    `KEYFRAME_EVERY_SEC`, near-duplicate frames dropped).
-  - Blog: text chunks + up to `MAX_BLOG_IMAGES` images.
-  - Indexing is idempotent (content hash) – re-sending unchanged items is a no-op unless `force`.
-- **Language**: PE-Core's text tower is English-only. Queries, blog text, synopsis and non-English
+    `KEYFRAME_EVERY_SEC`, near-duplicate frames dropped) for PE-Core `visual`/`textual` FAISS channels,
+    plus sliding-window multi-frame temporal segments (`SPWA_MAX_FRAMES`, stride `SPWA_SEGMENT_STRIDE`,
+    capped at `SPWA_MAX_SEGMENTS`) encoded with **SPWA (`UCoFiA`)** into `VideoSegmentStore`.
+  - Blog: text chunks + up to `MAX_BLOG_IMAGES` images (PE-Core `visual`/`textual` channels only).
+  - Indexing is idempotent (content hash checked across both stores) – re-sending unchanged items is a no-op unless `force`.
+- **Language**: PE-Core and SPWA text towers are English-only. Queries, blog text, synopsis and non-English
   transcripts are language-detected and translated to English (`app/translation.py`, provider via
   `TRANSLATOR_PROVIDER`).
 - **Chunking**: PE text tower reads only 32 tokens (B/L), so text is cut into ~22-word chunks.
-- **Retrieval** (`app/search.py`): the query is embedded once; the *visual* channel (keyframes, images) and
-  *textual* channel (transcripts, text, synopsis) are searched separately and fused with Reciprocal Rank
-  Fusion, because image-text and text-text cosine scores are not comparable. Each hit returns evidence
-  (timestamp / snippet).
+- **Retrieval** (`app/search.py`): the query is translated once and encoded with PE-Core text (and SPWA text
+  for movie search). The *visual* channel (keyframes, images), *textual* channel (transcripts, text,
+  synopsis), and optional *spwa* video-segment channel are ranked independently and fused with **Stage-1
+  Weighted Reciprocal Rank Fusion** (`WEIGHT_SPWA`, `WEIGHT_VISUAL`, `WEIGHT_TEXTUAL`, `RRF_K`), because
+  image-text, text-text, and SPWA logit scores live on different scales. Evidence is selected fairly per
+  channel (timestamps / `mm:ss-mm:ss` segment ranges / dialogue snippets).
+- **SPWA configuration**: control via `SPWA_MODE` (`auto` | `spwa` | `dummy` | `off`), optional fine-tuned
+  checkpoint `SPWA_MODEL_PATH`, `SPWA_CLIP_NAME` (default `ViT-B/32`), `SPWA_MAX_FRAMES=12`,
+  `SPWA_SEGMENT_STRIDE=6`, `SPWA_MAX_SEGMENTS=8`, `SPWA_BATCH_SIZE=64`, and `WEIGHT_SPWA=1.0`.
+  When `SPWA_MODE=auto` cannot load PyTorch/CLIP (or `SPWA_MODE=off`), the service gracefully falls back
+  to the 2-channel PE-Core pipeline.
 - **Swapping the model**: set `AI_EMBED_MODEL`. Each model gets its own index folder
   (`data/<model-name>/`), so switching = new empty index → run a forced sync.
   Custom model: `AI_EMBED_MODEL=custom:my_pkg.my_module:MyModel`; the class needs `name`, `dim`,

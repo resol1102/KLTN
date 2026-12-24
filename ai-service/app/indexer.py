@@ -8,8 +8,8 @@ from PIL import Image
 
 from .chunking import chunk_words, clean_text
 from .config import Settings
-from .models.base import EmbeddingModel
-from .store import VectorStore
+from .models.base import EmbeddingModel, VideoSegmentModel
+from .store import VectorStore, VideoSegmentStore
 from .transcripts import fetch_youtube_transcript, segments_from_plain_text
 from .translation import Translator
 from .video import trailer_keyframes, youtube_id
@@ -38,8 +38,43 @@ def download_image(url: str) -> Image.Image | None:
 
 
 class Indexer:
-    def __init__(self, model: EmbeddingModel, store: VectorStore, translator: Translator, settings: Settings):
+    def __init__(
+        self,
+        model: EmbeddingModel,
+        store: VectorStore,
+        translator: Translator,
+        settings: Settings,
+        spwa_model: VideoSegmentModel | None = None,
+        spwa_store: VideoSegmentStore | None = None,
+    ):
         self.model, self.store, self.translator, self.settings = model, store, translator, settings
+        self.spwa_model = spwa_model
+        self.spwa_store = spwa_store
+
+    def _build_temporal_segments(
+        self, frames: list[tuple[float, Image.Image]]
+    ) -> list[tuple[float, float, list[Image.Image]]]:
+        if not frames or self.spwa_model is None:
+            return []
+        window = max(1, self.spwa_model.max_frames)
+        stride = max(1, self.settings.spwa_segment_stride)
+        max_segments = max(1, self.settings.spwa_max_segments)
+        if len(frames) <= window:
+            return [(frames[0][0], frames[-1][0], [image for _, image in frames])]
+
+        segments: list[tuple[float, float, list[Image.Image]]] = []
+        for start in range(0, len(frames), stride):
+            chunk = frames[start : start + window]
+            if not chunk:
+                break
+            segments.append((chunk[0][0], chunk[-1][0], [image for _, image in chunk]))
+            if start + window >= len(frames):
+                break
+
+        if len(segments) > max_segments:
+            indices = np.linspace(0, len(segments) - 1, max_segments, dtype=int)
+            segments = [segments[int(i)] for i in indices]
+        return segments
 
     # ---- helpers -----------------------------------------------------------------------
     def _text_items(self, kind: str, chunks: list[tuple[float | None, str]]) -> list[dict]:
@@ -107,11 +142,15 @@ class Indexer:
         force: bool = False,
     ) -> dict:
         content_hash = _hash(title or "", description or "", trailer_url or "", transcript or "")
-        if not force and self.store.get_hash("movie", movie_id) == content_hash:
+        spwa_enabled = self.spwa_model is not None and self.spwa_store is not None
+        pe_unchanged = self.store.get_hash("movie", movie_id) == content_hash
+        spwa_unchanged = (not spwa_enabled) or (self.spwa_store.get_hash(movie_id) == content_hash)
+        if not force and pe_unchanged and spwa_unchanged:
             return {"status": "skipped", "reason": "unchanged"}
 
         warnings: list[str] = []
         items: list[dict] = []
+        spwa_count = 0
 
         overview = self.translator.to_english(clean_text(f"{title}. {description}")[:3500])
         items += self._text_items("description", [(None, c) for c in chunk_words(overview)[:12]])
@@ -129,17 +168,48 @@ class Indexer:
             try:
                 frames = trailer_keyframes(trailer_url, self.settings.keyframe_every_sec, self.settings.max_keyframes)
                 items += self._keyframe_items(frames)
+                if spwa_enabled and frames:
+                    try:
+                        temporal = self._build_temporal_segments(frames)
+                        if temporal:
+                            encoded = self.spwa_model.encode_video_segments([seg_imgs for _, _, seg_imgs in temporal])
+                            seg_meta = [
+                                {"start_ts": start_ts, "end_ts": end_ts, "ts": start_ts}
+                                for start_ts, end_ts, _ in temporal
+                            ]
+                            spwa_count = self.spwa_store.replace_movie(
+                                movie_id,
+                                content_hash,
+                                encoded["frame_features"],
+                                encoded["patch_features"],
+                                encoded["video_masks"],
+                                seg_meta,
+                            )
+                        else:
+                            self.spwa_store.delete_movie(movie_id)
+                    except Exception as spwa_error:  # SPWA failure must not drop PE-Core vectors
+                        log.warning("SPWA segment indexing failed for %s: %s", movie_id, spwa_error)
+                        warnings.append(f"spwa failed: {str(spwa_error)[:120]}")
+                        self.spwa_store.delete_movie(movie_id)
+                elif spwa_enabled:
+                    self.spwa_store.delete_movie(movie_id)
             except Exception as error:  # download/ffmpeg problems must not lose the text vectors
                 log.warning("keyframes failed for %s: %s", movie_id, error)
                 warnings.append(f"keyframes failed: {str(error)[:120]}")
+                if spwa_enabled:
+                    self.spwa_store.delete_movie(movie_id)
         else:
             warnings.append("no trailer url")
+            if spwa_enabled:
+                self.spwa_store.delete_movie(movie_id)
 
         if not items:
             self.store.delete_entity("movie", movie_id)
+            if spwa_enabled:
+                self.spwa_store.delete_movie(movie_id)
             return {"status": "skipped", "reason": "no indexable content", "warnings": warnings}
         count = self.store.replace_entity("movie", movie_id, content_hash, items)
-        return {"status": "indexed", "vectors": count, "warnings": warnings}
+        return {"status": "indexed", "vectors": count, "spwaSegments": spwa_count, "warnings": warnings}
 
     def _keyframe_items(self, frames: list[tuple[float, Image.Image]]) -> list[dict]:
         if not frames:

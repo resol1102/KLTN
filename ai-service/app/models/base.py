@@ -20,6 +20,27 @@ class EmbeddingModel(Protocol):
     def embed_images(self, images: Sequence[Image.Image]) -> np.ndarray: ...
 
 
+class VideoSegmentModel(Protocol):
+    """Contract for video-text retrieval models scoring multi-frame temporal segments (e.g. SPWA)."""
+
+    name: str
+    dim: int
+    max_frames: int
+
+    def encode_video_segments(self, segments: Sequence[Sequence[Image.Image]]) -> dict[str, np.ndarray]: ...
+
+    def encode_query(self, text: str) -> dict[str, np.ndarray]: ...
+
+    def score_segments(
+        self,
+        query_features: dict[str, np.ndarray],
+        frame_features: np.ndarray,
+        patch_features: np.ndarray,
+        video_masks: np.ndarray,
+        batch_size: int = 64,
+    ) -> np.ndarray: ...
+
+
 def l2_normalize(array: np.ndarray) -> np.ndarray:
     array = np.asarray(array, dtype=np.float32)
     norms = np.linalg.norm(array, axis=1, keepdims=True)
